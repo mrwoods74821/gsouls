@@ -17,7 +17,7 @@ surface.CreateFont("SoulsHeader", {
 
 surface.CreateFont("SoulsMenu", {
     font = "OptimusPrinceps",
-    size = ScreenScale(12),
+    size = ScreenScale(14),
     weight = 500,
     antialias = true,
 })
@@ -105,8 +105,8 @@ end
 local function CreateDSButton(parent, text, y, callback)
     local btn = vgui.Create("DButton", parent)
     btn:SetText("") -- Clear default text
-    btn:SetSize(400, 30)
-    btn:SetPos(ScrW() / 2 - 200, y)
+    btn:SetSize(450, 40)
+    btn:SetPos(ScrW() / 2 - 225, y)
     
     local color_normal = Color(150, 150, 150)
     local color_text_hover = Color(230, 180, 60) -- Classic Yellow
@@ -123,7 +123,7 @@ local function CreateDSButton(parent, text, y, callback)
             surface.SetDrawColor(color_overlay_hover.r, color_overlay_hover.g, color_overlay_hover.b, 120)
             
             -- Draw at ideal width to prevent squeezing on narrower buttons
-            local idealW = math.max(w, 400)
+            local idealW = math.max(w, 450)
             surface.DrawTexturedRect(w/2 - idealW/2, 0, idealW, h)
 
             -- Selection glow
@@ -338,8 +338,8 @@ function GSouls:SetupMainButtons()
     if not IsValid(self.MainPanel) then return end
     
     local scrW, scrH = ScrW(), ScrH()
-    local startY = scrH * 0.55
-    local spacing = 35
+    local startY = scrH * 0.62
+    local spacing = 45
     
     local buttons = {}
     
@@ -881,7 +881,7 @@ function GSouls:OpenSystem()
                 end
             end)
         end)
-        okBtn:SetSize(300, 30)
+        okBtn:SetSize(300, 40)
         okBtn:SetPos(frameW/2 - 310, 20)
         
         local defBtn = CreateDSButton(footer, "DEFAULTS", 20, function()
@@ -900,7 +900,7 @@ function GSouls:OpenSystem()
             LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
             self:OpenSystem()
         end)
-        defBtn:SetSize(300, 30)
+        defBtn:SetSize(300, 40)
         defBtn:SetPos(frameW/2 + 10, 20)
 
         function self.MainPanel:OnKeyCodePressed(key)
@@ -1100,7 +1100,7 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
             if onYes then onYes() end
         end)
     end)
-    btnYes:SetSize(180, 30)
+    btnYes:SetSize(180, 40)
     btnYes:SetPos(boxW/2 - 195, boxH - 85)
     
     local btnNo = CreateDSButton(box, "NO", boxH - 85, function()
@@ -1109,7 +1109,7 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
             if onNo then onNo() end
         end)
     end)
-    btnNo:SetSize(180, 30)
+    btnNo:SetSize(180, 40)
     btnNo:SetPos(boxW/2 + 15, boxH - 85)
 end
 

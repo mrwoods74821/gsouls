@@ -22,7 +22,8 @@ RegisterClass("knight", {
     },
     StartingFlasks = 1,
     Price = 0,
-    Model = "models/roach/ds1/valorknight3.mdl"
+    Model = "models/roach/ds1/valorknight3.mdl",
+    NPCClass = "drg_roach_ds1_plr_valorknight3"
 })
 
 -- Starting Class: Warrior
@@ -41,7 +42,8 @@ RegisterClass("warrior", {
     },
     StartingFlasks = 1,
     Price = 0,
-    Model = "models/roach/ds1/valorknight2.mdl"
+    Model = "models/roach/ds1/valorknight2.mdl",
+    NPCClass = "drg_roach_ds1_plr_valorknight2"
 })
 
 -- Starting Class: Oscar
@@ -60,7 +62,8 @@ RegisterClass("oscar", {
     },
     StartingFlasks = 1,
     Price = 0,
-    Model = "models/roach/ds1/oscar.mdl"
+    Model = "models/roach/ds1/oscar.mdl",
+    NPCClass = "drg_roach_ds1_plr_oscar"
 })
 
 -- Function to get class data
