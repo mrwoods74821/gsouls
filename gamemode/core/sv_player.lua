@@ -5,6 +5,7 @@ util.AddNetworkString("gsouls_select_class")
 util.AddNetworkString("gsouls_load_game")
 util.AddNetworkString("gsouls_delete_character")
 util.AddNetworkString("gsouls_player_died")
+util.AddNetworkString("gsouls_gain_souls")
 
 -- Helper to cleanup NPC
 local function CleanupPlayerNPC(ply)
@@ -46,6 +47,7 @@ function GM:PlayerInitialSpawn(ply)
                     -- In the future, these will be stored in PData or a DB
                     net.WriteInt(ply:GetPData("GSoulsLevel", 1), 32)
                     net.WriteInt(ply:GetPData("GSoulsXP", 0), 32)
+                    net.WriteInt(ply:GetPData("GSoulsSouls", 0), 32)
                     net.WriteInt(ply:GetPData("GSoulsEstus", 1), 32)
                 end
             net.Send(ply)
@@ -60,6 +62,7 @@ net.Receive("gsouls_select_class", function(len, ply)
     if classData then
         ply:SetNWString("GSoulsClass", classID)
         ply:SetPData("GSoulsClass", classID)
+        ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
         ply:UnLock()
         ply:SetNoDraw(false)
         
@@ -80,6 +83,7 @@ net.Receive("gsouls_load_game", function(len, ply)
         local classData = GSouls:GetClass(classID)
         if classData then
             ply:SetNWString("GSoulsClass", classID)
+            ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
             ply:UnLock()
             ply:SetNoDraw(false)
             
@@ -103,6 +107,7 @@ net.Receive("gsouls_delete_character", function(len, ply)
     ply:RemovePData("GSoulsLevel")
     ply:RemovePData("GSoulsXP")
     ply:RemovePData("GSoulsEstus")
+    ply:RemovePData("GSoulsSouls")
     
     -- Reset networked vars
     ply:SetNWString("GSoulsClass", "")

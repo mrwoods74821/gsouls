@@ -169,6 +169,7 @@ net.Receive("gsouls_open_menu", function()
             classID = net.ReadString(),
             level = net.ReadInt(32),
             xp = net.ReadInt(32),
+            souls = net.ReadInt(32),
             estus = net.ReadInt(32)
         }
     end
