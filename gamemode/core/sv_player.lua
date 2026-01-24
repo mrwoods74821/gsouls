@@ -2,6 +2,7 @@
 
 util.AddNetworkString("gsouls_open_menu")
 util.AddNetworkString("gsouls_select_class")
+util.AddNetworkString("gsouls_player_died")
 
 -- Helper to cleanup NPC
 local function CleanupPlayerNPC(ply)
@@ -10,6 +11,10 @@ local function CleanupPlayerNPC(ply)
         ply.GSoulsNPC = nil
         if IsValid(npc) then
             npc.GSoulsOwner = nil
+            -- Explicitly clear DrGBase possession vars on player to avoid "already possessing" errors
+            if ply.SetNW2Entity then
+                ply:SetNW2Entity("DrGBasePossessing", NULL)
+            end
             if not npc:IsDead() then
                 npc:Remove()
             end
@@ -91,26 +96,67 @@ function GM:PlayerSpawn(ply)
                     if IsValid(p) and not p:Alive() then return true end
                     return false 
                 end
+                
+                -- Ensure dispossession doesn't wake up AI if we are dead
+                local oldDispossess = npc.Dispossess
+                npc.Dispossess = function(s)
+                    if s:IsDead() or s:GetNW2Bool("DrGBaseDead") then return "ok" end
+                    if isfunction(oldDispossess) then return oldDispossess(s) end
+                end
 
-                -- Force possession
-                timer.Simple(0, function()
+                -- Force possession with a slight delay
+                timer.Simple(0.1, function()
                     if IsValid(npc) and IsValid(ply) then
-                        npc:Possess(ply)
+                        local res = npc:Possess(ply)
+                        if res != "ok" then
+                            print("[GSouls] Possession failed: " .. tostring(res))
+                        end
                     end
                 end)
 
                 -- Link death: If NPC dies, player dies
                 local oldOnKilled = npc.OnKilled
                 npc.OnKilled = function(s, dmg)
-                    if IsValid(s.GSoulsOwner) then
+                    if IsValid(s.GSoulsOwner) and s.GSoulsOwner:Alive() then
+                        s.GSoulsOwner._GSoulsDying = true
+                        
+                        -- Set spectator mode to NPC
+                        s.GSoulsOwner:Spectate(OBS_MODE_CHASE)
+                        s.GSoulsOwner:SpectateEntity(s)
+                        
+                        net.Start("gsouls_player_died")
+                        net.Send(s.GSoulsOwner)
                         s.GSoulsOwner:Kill()
                     end
-                    if isfunction(oldOnKilled) then 
-                        return oldOnKilled(s, dmg) 
-                    end
+                    if isfunction(oldOnKilled) then oldOnKilled(s, dmg) end
+                end
+
+                -- Custom death animation handling
+                npc.RagdollOnDeath = false
+                local oldOnDeath = npc.OnDeath
+                npc.OnDeath = function(s, dmg, hitgroup)
+                    -- Kill all AI behaviors immediately
+                    s:SetNoTarget(true)
+                    s:SetAbsVelocity(Vector(0,0,0))
+                    if s.loco then s.loco:SetDesiredSpeed(0) end
+                    
+                    -- Prevent DrGBase from restarting behaviors
+                    s.BehaveUpdate = function() end
+                    s.BehaveStart = function() end
+
+                    -- Play random death animation
+                    local deathSeq = "death" .. math.random(1, 7)
+                    s:PlaySequenceAndWait(deathSeq)
+                    
+                    -- Let original OnDeath handle any final cleanup/ragdoll
+                    local res
+                    if isfunction(oldOnDeath) then res = oldOnDeath(s, dmg, hitgroup) end
+                    
+                    -- Final removal
+                    timer.Simple(2, function() if IsValid(s) then s:Remove() end end)
+                    return res
                 end
                 
-                -- Ensure NPC is removed if player dies/disconnects
                 npc:CallOnRemove("GSouls_NPC_Cleanup", function(ent)
                     if IsValid(ent.GSoulsOwner) then
                         ent.GSoulsOwner.GSoulsNPC = nil
@@ -128,16 +174,43 @@ function GM:PlayerSpawn(ply)
     end
 end
 
+-- Override to prevent Gmod ragdoll and track death time
+function GM:DoPlayerDeath(ply, attacker, dmginfo)
+    ply:AddDeaths(1)
+    ply._GSoulsDeathTime = CurTime()
+    
+    if IsValid(attacker) and attacker:IsPlayer() then
+        if attacker == ply then attacker:AddFrags(-1) else attacker:AddFrags(1) end
+    end
+
+    if IsValid(ply.GSoulsNPC) and not ply.GSoulsNPC:IsDead() and not ply._GSoulsDying then
+        net.Start("gsouls_player_died")
+        net.Send(ply)
+        
+        -- Set spectator mode to NPC
+        ply:Spectate(OBS_MODE_CHASE)
+        ply:SpectateEntity(ply.GSoulsNPC)
+        
+        local dmg = DamageInfo()
+        dmg:SetDamage(ply.GSoulsNPC:Health() + 100)
+        dmg:SetAttacker(attacker or ply)
+        dmg:SetInflictor(dmginfo:GetInflictor() or ply)
+        dmg:SetDamageType(dmginfo:GetDamageType() or DMG_GENERIC)
+        ply.GSoulsNPC:TakeDamageInfo(dmg)
+    end
+    
+    ply._GSoulsDying = nil
+end
+
+-- Prevent immediate respawn
+function GM:PlayerDeathThink(ply)
+    if ply._GSoulsDeathTime and CurTime() < ply._GSoulsDeathTime + 6 then
+        return false
+    end
+    return true
+end
+
 -- Cleanup on disconnect
 hook.Add("PlayerDisconnected", "GSouls_CleanupNPC", function(ply)
     CleanupPlayerNPC(ply)
-end)
-
--- Cleanup on death
-hook.Add("DoPlayerDeath", "GSouls_DeathCleanup", function(ply)
-    if IsValid(ply.GSoulsNPC) then
-        if not ply.GSoulsNPC:IsDead() then
-            ply.GSoulsNPC:Remove()
-        end
-    end
 end)

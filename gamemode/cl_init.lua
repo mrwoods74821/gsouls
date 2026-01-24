@@ -37,6 +37,97 @@ hook.Add("ContextMenuOpen", "GSouls_AdminOnlyContextMenu", function()
     if not LocalPlayer():IsAdmin() then return false end
 end)
 
+-- 4. Death Screen Functionality
+surface.CreateFont("SoulsDeath", {
+    font = "OptimusPrinceps",
+    size = ScreenScale(52), -- Reduced from 60
+    weight = 800,
+    antialias = true,
+    bold = true,
+})
+
+local deathMat = Material("gsouls/gsouls-death.png", "smooth")
+local isDead = false
+local deathTime = 0
+
+net.Receive("gsouls_player_died", function()
+    isDead = true
+    deathTime = CurTime()
+    surface.PlaySound("gsouls/gsouls-death.wav")
+end)
+
+hook.Add("HUDPaint", "GSouls_DeathScreen", function()
+    if not isDead then return end
+    
+    local curTime = CurTime()
+    local elapsed = curTime - deathTime
+    local fadeTime = 1.5
+    local displayTime = 6.0 -- Total duration
+    
+    if elapsed > displayTime then
+        isDead = false
+        return
+    end
+    
+    -- Alpha for the banner and text
+    local alpha = 0
+    if elapsed < fadeTime then
+        alpha = (elapsed / fadeTime) * 255
+    else
+        alpha = 255
+    end
+    
+    -- Zoom Factor (1.0 to 1.15)
+    local zoom = 1.0 + (elapsed / displayTime) * 0.15
+    
+    local w, h = ScrW(), ScrH()
+    local centerX, centerY = w / 2, h / 2
+
+    -- 1. Draw "YOU DIED" Banner and Text with Zoom
+    local mat = Matrix()
+    mat:Translate(Vector(centerX, centerY, 0))
+    mat:Scale(Vector(zoom, zoom, 1))
+    mat:Translate(Vector(-centerX, -centerY, 0))
+
+    cam.PushModelMatrix(mat)
+        -- Draw Banner (Stretched wide)
+        surface.SetMaterial(deathMat)
+        surface.SetDrawColor(255, 255, 255, alpha) -- More visible (100% alpha)
+        local imgH = h * 0.25
+        surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+        
+        -- Draw Text (Slightly offset down)
+        local textColor = Color(119, 24, 31, alpha)
+        draw.SimpleText("YOU DIED", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    cam.PopModelMatrix()
+
+    -- 2. Fade Screen to Black (Starts at 4.5s)
+    if elapsed > 4.5 then
+        local blackAlpha = math.Clamp(((elapsed - 4.5) / 1.5) * 255, 0, 255)
+        surface.SetDrawColor(0, 0, 0, blackAlpha)
+        surface.DrawRect(0, 0, w, h)
+    end
+end)
+
+-- 5. Death Camera (Stay on NPC)
+hook.Add("CalcView", "GSouls_DeathCamera", function(ply, origin, angles, fov)
+    if isDead then
+        -- Find the NPC we were possessing (usually the only drgbase nextbot near us)
+        -- In a real scenario, we might need a better way to track this, 
+        -- but for now we can check for nextbots.
+        for _, ent in ipairs(ents.FindByClass("drg_roach_ds1_plr_*")) do
+            if ent:GetPos():DistToSqr(origin) < 1000000 then -- Within 1000 units
+                local view = {}
+                view.origin = ent:WorldSpaceCenter() + Vector(0, 0, 50) - angles:Forward() * 150
+                view.angles = angles
+                view.fov = fov
+                view.drawviewer = true
+                return view
+            end
+        end
+    end
+end)
+
 net.Receive("gsouls_open_menu", function()
     local hasCharacter = net.ReadBool()
     if GSouls and GSouls.OpenMainMenu then
