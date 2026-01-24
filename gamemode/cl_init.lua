@@ -15,7 +15,7 @@ include("postprocess/ssao.lua")
 -- Force-enable GSouls Graphics on first join
 hook.Add("InitPostEntity", "GSouls_EnsureGraphics", function()
     -- We use a cookie to ensure we only force-set these once per version
-    if cookie.GetNumber("gsouls_v1_graphics_init", 0) == 0 then
+    if cookie.GetNumber("gsouls_v2_graphics_init", 0) == 0 then
         -- Enable all high-end graphics by default
         RunConsoleCommand("r_fxaa", "1")
         RunConsoleCommand("pp_pbb", "1")
@@ -28,7 +28,7 @@ hook.Add("InitPostEntity", "GSouls_EnsureGraphics", function()
         RunConsoleCommand("r_shaderlib", "1")
         RunConsoleCommand("r_shaderlib_depthbuffer", "1")
         
-        cookie.Set("gsouls_v1_graphics_init", "1")
+        cookie.Set("gsouls_v2_graphics_init", "1")
     end
 end)
 

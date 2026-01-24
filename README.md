@@ -23,6 +23,15 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Prestige System**: Reset your progress to gain permanent bonuses, such as additional Estus Flask charges.
 - **Weapon System**: No default weapons; players must use what they find or what their character starts with.
 
+### Controls
+
+- **M1**: Light Attack
+- **M2**: Shield / Parry
+- **R**: Use Estus Flask
+- **E**: Kick / Push Attack
+- **CTRL / SPACEBAR**: Dodge Roll & Jump
+- **ALT**: Alt Walk
+
 ## Development Plan
 
 ### Phase 1: Foundation (Current)
