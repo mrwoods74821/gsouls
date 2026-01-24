@@ -1,5 +1,7 @@
 # gsouls - Dark Souls Gamemode for Garry's Mod
 
+**Version: 0.1.1**
+
 A complete Dark Souls-inspired RPG gamemode for Garry's Mod featuring character selection, leveling, combat, and cooperative boss battles.
 
 ## Project Overview
@@ -24,40 +26,41 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 ## Development Plan
 
 ### Phase 1: Foundation (Current)
-- [ ] Initialize gamemode structure (`shared.lua`, `init.lua`, `cl_init.lua`).
-- [ ] Implement basic networking and utility functions.
-- [ ] Define the base player class and data structure.
+- [x] Initialize gamemode structure (`shared.lua`, `init.lua`, `cl_init.lua`).
+- [x] Implement basic networking and utility functions.
+- [x] Define the base player class and data structure.
 
 ## UI/UX Design
 
 ### Main Menu (Dark Souls Style)
-- **NEW GAME**: 
+- **NEW GAME**: [x]
     - Displays a list of available/purchased starting characters.
     - Shows character info: Name, Stats (Strength, Dexterity, etc.), and Starting Estus Flasks.
     - **Note**: Choosing a character is permanent until prestige or deletion.
-- **LOAD GAME**: 
+- **LOAD GAME**: [x]
     - Lists existing characters saved to the player's account.
     - Selecting a character loads their data and spawns the player immediately.
-- **SETTINGS**: 
+- **SETTINGS**: [x]
     - Configuration for gamemode-specific features (HUD toggles, keybinds for parrying/rolling, etc.).
 
 ### HUD Elements
-- Health and Stamina bars (Dark Souls style).
-- Soul/Currency counter.
-- Estus Flask counter and item slot.
-- Level and Class display.
+- [x] Health and Stamina bars (Dark Souls style).
+- [ ] Soul/Currency counter.
+- [x] Estus Flask counter and item slot.
+- [ ] Level and Class display.
+- [x] "YOU DIED" death screen.
 
 ### Phase 2: Character & Stats
-- [ ] Create the character selection UI.
+- [x] Create the character selection UI.
 - [ ] Implement the leveling system and attribute scaling.
     - **Leveling**: To level up your attributes, you must visit a **Bonfire**.
-- [ ] Set up the database/persistence for player progress.
+- [x] Set up the database/persistence for player progress.
 
 ### Phase 3: Combat & NPCs
-- [ ] Implement DrGBase integration for combat mechanics.
+- [x] Implement DrGBase integration for combat mechanics.
 - [ ] Create a system for spawning random DrGBase-powered NPCs.
 - [ ] Design and implement the first set of DrGBase boss battles.
-- [ ] Implement NPC possession logic for specific character classes.
+- [x] Implement NPC possession logic for specific character classes.
 
 ### Phase 4: Economy & Prestige
 - [ ] Implement the currency system.

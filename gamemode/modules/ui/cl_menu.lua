@@ -41,16 +41,6 @@ local btnMat = Material("gsouls/gsouls-button.png", "smooth")
 local glowMat = Material("sprites/glow04_noz") -- Standard GMod glow sprite
 local menuMusic
 
--- Create Settings ConVars
-CreateClientConVar("gsouls_music_volume", "0.5", true, false)
-CreateClientConVar("gsouls_sfx_volume", "0.5", true, false)
-CreateClientConVar("gsouls_hud_scale", "1.0", true, false)
-CreateClientConVar("gsouls_hud_alpha", "1.0", true, false)
-CreateClientConVar("gsouls_show_damage", "1", true, false)
-CreateClientConVar("gsouls_show_bosshealth", "1", true, false)
-CreateClientConVar("gsouls_camshake", "1", true, false)
-CreateClientConVar("gsouls_show_tutorials", "1", true, false)
-
 -- Realistic Ember Effect
 local embers = {}
 local function UpdateEmbers(w, h)
@@ -215,6 +205,11 @@ function GSouls:SetupMainBackground(panel)
         -- Copyright Text
         local copyrightStr = "Dark Souls™ is a trademark of BANDAI NAMCO Entertainment Inc. / FromSoftware, Inc. | GSouls created by Dayflare © 2026"
         draw.SimpleText(copyrightStr, "SoulsCopyright", centerX, h - 20, Color(100, 100, 100, 150 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+
+        -- Version Number
+        if GSouls.Version then
+            draw.SimpleText("VER " .. GSouls.Version, "SoulsCopyright", w - 20, h - 20, Color(100, 100, 100, 100 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+        end
 
         -- Fade in from black overlay (only at start)
         if curTime < self.FadeStartTime + fadeDuration then
@@ -924,18 +919,14 @@ function GSouls:OpenSystem()
             }},
             { cat = "VIDEO", items = {
                 { name = "Draw Shadows", convar = "r_shadows", type = "toggle" },
-                { name = "Bloom Effect", convar = "pp_bloom", type = "toggle" },
-                { name = "Depth of Field", convar = "pp_dof", type = "toggle" },
+                { name = "Anti-Aliasing", convar = "r_fxaa", type = "toggle" },
+                { name = "Bloom Effect", convar = "pp_pbb", type = "toggle" },
+                { name = "Screen Space Reflections", convar = "r_ssr", type = "toggle" },
+                { name = "Ambient Occlusion", convar = "pp_ssao_plus", type = "toggle" },
             }},
             { cat = "GAMEPLAY", items = {
-                { name = "Damage Numbers", convar = "gsouls_show_damage", type = "toggle" },
-                { name = "Boss Health Bar", convar = "gsouls_show_bosshealth", type = "toggle" },
                 { name = "Screen Shake", convar = "gsouls_camshake", type = "toggle" },
                 { name = "Tutorial Prompts", convar = "gsouls_show_tutorials", type = "toggle" },
-            }},
-            { cat = "INTERFACE", items = {
-                { name = "HUD Scale", convar = "gsouls_hud_scale", type = "slider" },
-                { name = "Opacity", convar = "gsouls_hud_alpha", type = "slider" },
             }},
             { cat = "SYSTEM", items = {
                 { name = "Garry's Mod Settings", type = "button", btnText = "OPEN OPTIONS", callback = function() 
@@ -993,8 +984,8 @@ function GSouls:OpenSystem()
                     slider:SetWide(250)
                     slider:Dock(RIGHT)
                     slider:SetText("")
-                    slider:SetMin(0)
-                    slider:SetMax(1)
+                    slider:SetMin(item.min or 0)
+                    slider:SetMax(item.max or 1)
                     slider:SetDecimals(2)
                     slider:SetConVar(item.convar)
                     
