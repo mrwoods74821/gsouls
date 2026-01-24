@@ -95,8 +95,14 @@ end
 local function CreateDSButton(parent, text, y, callback, silent)
     local btn = vgui.Create("DButton", parent)
     btn:SetText("") -- Clear default text
-    btn:SetSize(450, 40)
-    btn:SetPos(ScrW() / 2 - 225, y)
+    
+    local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
+    local btnW = math.min(scrW * 0.9, 450 * scale)
+    local btnH = math.max(30, 40 * scale)
+    
+    btn:SetSize(btnW, btnH)
+    btn:SetPos(scrW / 2 - btnW / 2, y)
     
     local color_normal = Color(150, 150, 150)
     local color_text_hover = Color(230, 180, 60) -- Classic Yellow
@@ -113,7 +119,7 @@ local function CreateDSButton(parent, text, y, callback, silent)
             surface.SetDrawColor(color_overlay_hover.r, color_overlay_hover.g, color_overlay_hover.b, 120)
             
             -- Draw at ideal width to prevent squeezing on narrower buttons
-            local idealW = math.max(w, 450)
+            local idealW = math.max(w, 450 * scale)
             surface.DrawTexturedRect(w/2 - idealW/2, 0, idealW, h)
 
             -- Selection glow
@@ -336,8 +342,9 @@ function GSouls:SetupMainButtons()
     if not IsValid(self.MainPanel) then return end
     
     local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
     local startY = scrH * 0.62
-    local spacing = 45
+    local spacing = 45 * scale
     
     local buttons = {}
     
@@ -408,22 +415,22 @@ function GSouls:OpenNewGame()
         end
         
         local classes = self:GetAllClasses()
-        local listX = ScrW() / 2 - 200
+        local scale = ScrH() / 1080
         local startY = ScrH() * 0.35
+        local spacing = 45 * scale
         
         self.ClassButtons = {}
         for i, class in ipairs(classes) do
-            local classBtn = CreateDSButton(self.MainPanel, class.Name, startY + (i-1) * 45, function()
+            local classBtn = CreateDSButton(self.MainPanel, class.Name, startY + (i-1) * spacing, function()
                 self:ShowClassDetails(class)
                 self.SelectedClassID = class.ID
             end)
-            classBtn:SetPos(listX, startY + (i-1) * 45)
             classBtn:SetAlpha(0)
             classBtn:AlphaTo(255, 0.5, 0)
             self.ClassButtons[class.ID] = classBtn
         end
         
-        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
+        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80 * scale, function()
             -- Play return sound
             LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
 
@@ -448,7 +455,6 @@ function GSouls:OpenNewGame()
                 end
             end)
         end, true)
-        backBtn:SetPos(ScrW() / 2 - 200, ScrH() - 80)
         backBtn:SetAlpha(0)
         backBtn:AlphaTo(255, 0.5, 0.1)
         
@@ -509,7 +515,8 @@ function GSouls:OpenLoadGame()
             draw.SimpleText("LOAD CHARACTER", "SoulsLogo", w/2, h * 0.05, Color(200, 200, 200, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
         end
         
-        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
+        local scale = ScrH() / 1080
+        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80 * scale, function()
             -- Play return sound
             LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
 
@@ -534,7 +541,6 @@ function GSouls:OpenLoadGame()
                 end
             end)
         end, true)
-        backBtn:SetPos(ScrW() / 2 - 200, ScrH() - 80)
         backBtn:SetAlpha(0)
         backBtn:AlphaTo(255, 0.5, 0.1)
         
@@ -550,6 +556,7 @@ function GSouls:ShowLoadDetails(charData)
     if not class then return end
 
     local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
     
     self.DetailsArea = vgui.Create("DPanel", self.MainPanel)
     self.DetailsArea:SetSize(scrW, scrH)
@@ -582,12 +589,14 @@ function GSouls:ShowLoadDetails(charData)
     
     -- Stats Panel (Right Side)
     local statsPanel = vgui.Create("DPanel", self.DetailsArea)
-    statsPanel:SetSize(450, 620)
-    statsPanel:SetPos(scrW * 0.7, scrH * 0.2)
+    local statsW = math.min(scrW * 0.45, 450 * scale)
+    local statsH = math.min(scrH * 0.8, 620 * scale)
+    statsPanel:SetSize(statsW, statsH)
+    statsPanel:SetPos(scrW - statsW - (scrW * 0.05), (scrH - statsH) / 2)
     
     function statsPanel:Paint(w, h)
         local alpha = self:GetParent():GetAlpha()
-        local padding = 50
+        local padding = 50 * scale
         
         surface.SetDrawColor(10, 10, 10, 220 * (alpha / 255))
         surface.DrawRect(0, 0, w, h)
@@ -597,50 +606,50 @@ function GSouls:ShowLoadDetails(charData)
         
         -- Corner highlights
         surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
-        surface.DrawRect(0, 0, 15, 2)
-        surface.DrawRect(0, 0, 2, 15)
-        surface.DrawRect(w - 15, 0, 15, 2)
-        surface.DrawRect(w - 2, 0, 2, 15)
-        surface.DrawRect(0, h - 2, 15, 2)
-        surface.DrawRect(0, h - 15, 2, 15)
-        surface.DrawRect(w - 15, h - 2, 15, 2)
-        surface.DrawRect(w - 2, h - 15, 2, 15)
+        surface.DrawRect(0, 0, 15 * scale, 2)
+        surface.DrawRect(0, 0, 2, 15 * scale)
+        surface.DrawRect(w - 15 * scale, 0, 15 * scale, 2)
+        surface.DrawRect(w - 2, 0, 2, 15 * scale)
+        surface.DrawRect(0, h - 2, 15 * scale, 2)
+        surface.DrawRect(0, h - 15 * scale, 2, 15 * scale)
+        surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
+        surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         
-        local currentY = 30
+        local currentY = 30 * scale
         draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))
         
-        currentY = currentY + 45
+        currentY = currentY + 45 * scale
         -- Level and XP
-        draw.SimpleText("LEVEL", "SoulsStats", padding + 15, currentY, Color(150, 150, 150, alpha))
-        draw.SimpleText(charData.level, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+        draw.SimpleText("LEVEL", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(charData.level, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
         
-        currentY = currentY + 25
-        draw.SimpleText("SOULS (XP)", "SoulsStats", padding + 15, currentY, Color(150, 150, 150, alpha))
-        draw.SimpleText(charData.xp, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+        currentY = currentY + 25 * scale
+        draw.SimpleText("SOULS (XP)", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(charData.xp, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
         
         -- Attributes Header
-        currentY = currentY + 40
+        currentY = currentY + 40 * scale
         surface.SetDrawColor(200, 160, 50, 80 * (alpha / 255))
         surface.DrawRect(padding, currentY, w - (padding * 2), 1)
         
-        currentY = currentY + 20
+        currentY = currentY + 20 * scale
         draw.SimpleText("ATTRIBUTES", "SoulsMenu", padding, currentY, Color(150, 150, 150, alpha))
         
-        currentY = currentY + 40
+        currentY = currentY + 40 * scale
         for stat, val in pairs(class.Stats) do
-            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15, currentY, Color(180, 180, 180, alpha))
-            draw.SimpleText(val, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
-            currentY = currentY + 24
+            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15 * scale, currentY, Color(180, 180, 180, alpha))
+            draw.SimpleText(val, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+            currentY = currentY + 24 * scale
         end
         
         -- Estus
-        currentY = currentY + 30
-        draw.SimpleText("ESTUS FLASKS", "SoulsStats", padding + 15, currentY, Color(100, 200, 255, alpha))
-        draw.SimpleText(charData.estus, "SoulsStats", w - padding - 15, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
+        currentY = currentY + 30 * scale
+        draw.SimpleText("ESTUS FLASKS", "SoulsStats", padding + 15 * scale, currentY, Color(100, 200, 255, alpha))
+        draw.SimpleText(charData.estus, "SoulsStats", w - padding - 15 * scale, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
     end
 
     -- Confirm Button
-    local confirmBtn = CreateDSButton(self.MainPanel, "Journey Forth", scrH - 120, function()
+    local confirmBtn = CreateDSButton(self.MainPanel, "Journey Forth", scrH - 120 * scale, function()
         self.MainPanel:AlphaTo(0, 0.5, 0, function()
             self.MainPanel:Remove()
         end)
@@ -648,18 +657,16 @@ function GSouls:ShowLoadDetails(charData)
         net.Start("gsouls_load_game")
         net.SendToServer()
     end)
-    confirmBtn:SetPos(scrW / 2 - 200, scrH - 120)
     confirmBtn:SetAlpha(0)
     confirmBtn:AlphaTo(255, 0.5, 0.05)
 
     -- Delete Button
-    local deleteBtn = CreateDSButton(self.MainPanel, "Delete Character", scrH - 170, function()
+    local deleteBtn = CreateDSButton(self.MainPanel, "Delete Character", scrH - 170 * scale, function()
         GSouls:ShowConfirmation("DELETE CHARACTER?", "This action is permanent and cannot be undone. All progress will be lost.", function()
             net.Start("gsouls_delete_character")
             net.SendToServer()
         end)
     end)
-    deleteBtn:SetPos(scrW / 2 - 200, scrH - 170)
     deleteBtn:SetAlpha(0)
     deleteBtn:AlphaTo(255, 0.5, 0.05)
     
@@ -709,11 +716,12 @@ function GSouls:OpenHelp()
         end
         
         local scrW, scrH = ScrW(), ScrH()
+        local scale = scrH / 1080
         
         -- Container Panel for standard Souls-like frame
         local container = vgui.Create("DPanel", self.MainPanel)
         container:SetSize(scrW * 0.6, scrH * 0.65)
-        container:SetPos(scrW * 0.2, scrH * 0.15)
+        container:SetPos(scrW * 0.2, (scrH - (scrH * 0.65)) / 2 + 30 * scale)
         container:SetAlpha(0)
         container:AlphaTo(255, 0.5, 0)
         
@@ -730,20 +738,20 @@ function GSouls:OpenHelp()
             
             -- Corner highlights
             surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
-            surface.DrawRect(0, 0, 15, 2)
-            surface.DrawRect(0, 0, 2, 15)
-            surface.DrawRect(w - 15, 0, 15, 2)
-            surface.DrawRect(w - 2, 0, 2, 15)
-            surface.DrawRect(0, h - 2, 15, 2)
-            surface.DrawRect(0, h - 15, 2, 15)
-            surface.DrawRect(w - 15, h - 2, 15, 2)
-            surface.DrawRect(w - 2, h - 15, 2, 15)
+            surface.DrawRect(0, 0, 15 * scale, 2)
+            surface.DrawRect(0, 0, 2, 15 * scale)
+            surface.DrawRect(w - 15 * scale, 0, 15 * scale, 2)
+            surface.DrawRect(w - 2, 0, 2, 15 * scale)
+            surface.DrawRect(0, h - 2, 15 * scale, 2)
+            surface.DrawRect(0, h - 15 * scale, 2, 15 * scale)
+            surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
+            surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         end
 
         -- Scroll Panel for comprehensive content
         local scroll = vgui.Create("DScrollPanel", container)
         scroll:Dock(FILL)
-        scroll:DockMargin(30, 30, 30, 30)
+        scroll:DockMargin(30 * scale, 30 * scale, 30 * scale, 30 * scale)
 
         -- Style the scrollbar
         local sbar = scroll:GetVBar()
@@ -776,21 +784,21 @@ function GSouls:OpenHelp()
             header:SetFont("SoulsMenu")
             header:SetTextColor(Color(200, 160, 50))
             header:Dock(TOP)
-            header:DockMargin(0, 0, 0, 5)
+            header:DockMargin(0, 0, 0, 5 * scale)
             header:SizeToContents()
 
             local desc = scroll:Add("DLabel")
-            local wrapped = GSouls:WrapText(section[2], "SoulsStats", (scrW * 0.6) - 80)
+            local wrapped = GSouls:WrapText(section[2], "SoulsStats", (scrW * 0.6) - 80 * scale)
             desc:SetText(wrapped)
             desc:SetFont("SoulsStats")
             desc:SetTextColor(Color(200, 200, 200))
             desc:SetAutoStretchVertical(true)
             desc:Dock(TOP)
-            desc:DockMargin(10, 0, 0, 25)
+            desc:DockMargin(10 * scale, 0, 0, 25 * scale)
             desc:SizeToContents()
         end
         
-        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 100, function()
+        local backBtn = CreateDSButton(self.MainPanel, "Back", scrH - 100 * scale, function()
             -- Play return sound
             LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
 
@@ -857,13 +865,14 @@ function GSouls:OpenSystem()
         end
 
         local scrW, scrH = ScrW(), ScrH()
+        local scale = scrH / 1080
         local frameW, frameH = scrW * 0.7, scrH * 0.65
-        local frameX, frameY = (scrW - frameW) / 2, (scrH - frameH) / 2 + 40 -- Lowered container
+        local frameX, frameY = (scrW - frameW) / 2, (scrH - frameH) / 2 + 40 * scale -- Lowered container
 
         -- Header Logic
         local header = vgui.Create("DPanel", self.MainPanel)
-        header:SetSize(frameW, 60)
-        header:SetPos(frameX, frameY - 80) -- Increased gap to 30px
+        header:SetSize(frameW, 60 * scale)
+        header:SetPos(frameX, frameY - 80 * scale) -- Increased gap to 30px
         header:SetAlpha(0)
         header:AlphaTo(255, 0.5, 0)
 
@@ -903,7 +912,7 @@ function GSouls:OpenSystem()
             
             -- Scrollbar area background line
             surface.SetDrawColor(30, 30, 30, 100 * alpha)
-            for i = 0, h, 40 do
+            for i = 0, h, 40 * scale do
                 surface.DrawRect(0, i, w, 1)
             end
         end
@@ -911,7 +920,7 @@ function GSouls:OpenSystem()
         -- Scroll Panel for Settings
         local scroll = vgui.Create("DScrollPanel", container)
         scroll:Dock(FILL)
-        scroll:DockMargin(40, 40, 40, 60)
+        scroll:DockMargin(40 * scale, 40 * scale, 40 * scale, 60 * scale)
 
         -- Styling Scrollbar
         local sbar = scroll:GetVBar()
@@ -953,14 +962,14 @@ function GSouls:OpenSystem()
             catLabel:SetFont("SoulsMenu")
             catLabel:SetTextColor(Color(120, 120, 120))
             catLabel:Dock(TOP)
-            catLabel:DockMargin(0, 30, 0, 15) -- Increased margin
+            catLabel:DockMargin(0, 30 * scale, 0, 15 * scale) -- Increased margin
             catLabel:SizeToContents()
 
             for _, item in ipairs(group.items) do
                 local row = scroll:Add("DPanel")
-                row:SetTall(45) -- Increased from 40
+                row:SetTall(45 * scale) -- Increased from 40
                 row:Dock(TOP)
-                row:DockPadding(25, 0, 25, 0)
+                row:DockPadding(25 * scale, 0, 25 * scale, 0)
                 
                 function row:Paint(w, h)
                     local hovered = self:IsHovered() or self:HasHierarchicalFocus()
@@ -991,12 +1000,12 @@ function GSouls:OpenSystem()
                     valLabel:SetFont("SoulsStats")
                     valLabel:SetTextColor(Color(150, 150, 150))
                     valLabel:Dock(RIGHT)
-                    valLabel:SetWide(60)
+                    valLabel:SetWide(60 * scale)
                     valLabel:SetContentAlignment(6) -- Middle Right
                     valLabel:SetText("0.50")
 
                     local slider = vgui.Create("DNumSlider", row)
-                    slider:SetWide(250)
+                    slider:SetWide(250 * scale)
                     slider:Dock(RIGHT)
                     slider:SetText("")
                     slider:SetMin(item.min or 0)
@@ -1046,9 +1055,9 @@ function GSouls:OpenSystem()
                     end
                 elseif item.type == "toggle" then
                     local toggle = vgui.Create("DCheckBox", row)
-                    toggle:SetSize(24, 24)
+                    toggle:SetSize(24 * scale, 24 * scale)
                     toggle:Dock(RIGHT)
-                    toggle:DockMargin(0, 8, 0, 8)
+                    toggle:DockMargin(0, 8 * scale, 0, 8 * scale)
                     
                     function toggle:Paint(w, h)
                         surface.SetDrawColor(50, 50, 50, 255)
@@ -1072,8 +1081,8 @@ function GSouls:OpenSystem()
                         RunConsoleCommand(item.convar, val and "1" or "0")
                     end
                 elseif item.type == "button" then
-                    local sbtn = CreateDSButton(row, item.btnText or "OPEN", 7, item.callback)
-                    sbtn:SetSize(300, 30)
+                    local sbtn = CreateDSButton(row, item.btnText or "OPEN", 7 * scale, item.callback)
+                    sbtn:SetSize(300 * scale, 30 * scale)
                     sbtn:Dock(RIGHT)
                 end
             end
@@ -1081,11 +1090,11 @@ function GSouls:OpenSystem()
 
         -- Footer Buttons (OK / Defaults)
         local footer = vgui.Create("DPanel", container)
-        footer:SetSize(frameW, 80) -- Increased from 60
+        footer:SetSize(frameW, 80 * scale) -- Increased from 60
         footer:Dock(BOTTOM)
         footer:SetPaintBackground(false)
 
-        local applyBtn = CreateDSButton(footer, "APPLY", 20, function() -- Adjusted y from 15 to 20
+        local applyBtn = CreateDSButton(footer, "APPLY", 20 * scale, function() -- Adjusted y from 15 to 20
             -- Play return sound
             LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
             
@@ -1110,10 +1119,10 @@ function GSouls:OpenSystem()
                 end
             end)
         end, true)
-        applyBtn:SetSize(300, 40)
-        applyBtn:SetPos(frameW/2 - 310, 20)
+        applyBtn:SetSize(300 * scale, 40 * scale)
+        applyBtn:SetPos(frameW/2 - 310 * scale, 20 * scale)
         
-        local defBtn = CreateDSButton(footer, "DEFAULTS", 20, function()
+        local defBtn = CreateDSButton(footer, "DEFAULTS", 20 * scale, function()
             for _, group in ipairs(settings) do
                 for _, item in ipairs(group.items) do
                     if item.convar then
@@ -1128,8 +1137,8 @@ function GSouls:OpenSystem()
             -- Refresh the menu to show reverted values
             self:OpenSystem()
         end)
-        defBtn:SetSize(300, 40)
-        defBtn:SetPos(frameW/2 + 10, 20)
+        defBtn:SetSize(300 * scale, 40 * scale)
+        defBtn:SetPos(frameW/2 + 10 * scale, 20 * scale)
 
         function self.MainPanel:OnKeyCodePressed(key)
             if key == KEY_Q then
@@ -1152,6 +1161,7 @@ end
 
 function GSouls:CreateDetailsPanel(class)
     local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
     
     self.DetailsArea = vgui.Create("DPanel", self.MainPanel)
     self.DetailsArea:SetSize(scrW, scrH)
@@ -1186,12 +1196,14 @@ function GSouls:CreateDetailsPanel(class)
     
     -- Stats Panel (Right Side)
     local statsPanel = vgui.Create("DPanel", self.DetailsArea)
-    statsPanel:SetSize(450, 620)
-    statsPanel:SetPos(scrW * 0.7, scrH * 0.25) -- Moved down from 0.18 to 0.25
+    local statsW = math.min(scrW * 0.45, 450 * scale)
+    local statsH = math.min(scrH * 0.8, 620 * scale)
+    statsPanel:SetSize(statsW, statsH)
+    statsPanel:SetPos(scrW - statsW - (scrW * 0.05), (scrH - statsH) / 2)
     
     function statsPanel:Paint(w, h)
         local alpha = self:GetParent():GetAlpha()
-        local padding = 50 -- Reduced padding (60 -> 50)
+        local padding = 50 * scale -- Reduced padding (60 -> 50)
         
         -- Dark Inner
         surface.SetDrawColor(10, 10, 10, 220 * (alpha / 255))
@@ -1203,20 +1215,20 @@ function GSouls:CreateDetailsPanel(class)
         
         -- Corner highlights
         surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
-        surface.DrawRect(0, 0, 15, 2)
-        surface.DrawRect(0, 0, 2, 15)
-        surface.DrawRect(w - 15, 0, 15, 2)
-        surface.DrawRect(w - 2, 0, 2, 15)
-        surface.DrawRect(0, h - 2, 15, 2)
-        surface.DrawRect(0, h - 15, 2, 15)
-        surface.DrawRect(w - 15, h - 2, 15, 2)
-        surface.DrawRect(w - 2, h - 15, 2, 15)
+        surface.DrawRect(0, 0, 15 * scale, 2)
+        surface.DrawRect(0, 0, 2, 15 * scale)
+        surface.DrawRect(w - 15 * scale, 0, 15 * scale, 2)
+        surface.DrawRect(w - 2, 0, 2, 15 * scale)
+        surface.DrawRect(0, h - 2, 15 * scale, 2)
+        surface.DrawRect(0, h - 15 * scale, 2, 15 * scale)
+        surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
+        surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         
         -- Content
-        local currentY = 30 -- Reduced start (40 -> 30)
+        local currentY = 30 * scale -- Reduced start (40 -> 30)
         draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))
         
-        currentY = currentY + 40 -- Reduced gap (45 -> 40)
+        currentY = currentY + 40 * scale -- Reduced gap (45 -> 40)
         local wrappedDesc = GSouls:WrapText(class.Description, "SoulsStats", w - (padding * 2))
         draw.DrawText(wrappedDesc, "SoulsStats", padding, currentY, Color(200, 200, 200, alpha), TEXT_ALIGN_LEFT)
         
@@ -1227,29 +1239,29 @@ function GSouls:CreateDetailsPanel(class)
         local descHeight = descLines * lineH
         
         -- Stats Header
-        currentY = currentY + descHeight + 25 -- Reduced gap (30 -> 25)
+        currentY = currentY + descHeight + 25 * scale -- Reduced gap (30 -> 25)
         surface.SetDrawColor(200, 160, 50, 80 * (alpha / 255))
         surface.DrawRect(padding, currentY, w - (padding * 2), 1)
         
-        currentY = currentY + 20 -- Reduced gap (25 -> 20)
+        currentY = currentY + 20 * scale -- Reduced gap (25 -> 20)
         draw.SimpleText("ATTRIBUTES", "SoulsMenu", padding, currentY, Color(150, 150, 150, alpha))
         
-        currentY = currentY + 35 -- Reduced gap (45 -> 35)
+        currentY = currentY + 35 * scale -- Reduced gap (45 -> 35)
         -- Individual Stats
         for stat, val in pairs(class.Stats) do
-            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15, currentY, Color(180, 180, 180, alpha))
-            draw.SimpleText(val, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
-            currentY = currentY + 24 -- Reduced stat gap (28 -> 24)
+            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15 * scale, currentY, Color(180, 180, 180, alpha))
+            draw.SimpleText(val, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+            currentY = currentY + 24 * scale -- Reduced stat gap (28 -> 24)
         end
         
         -- Estus
-        currentY = currentY + 25 -- Reduced gap (35 -> 25)
-        draw.SimpleText("STARTING ESTUS", "SoulsStats", padding + 15, currentY, Color(100, 200, 255, alpha))
-        draw.SimpleText(class.StartingFlasks, "SoulsStats", w - padding - 15, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
+        currentY = currentY + 25 * scale -- Reduced gap (35 -> 25)
+        draw.SimpleText("STARTING ESTUS", "SoulsStats", padding + 15 * scale, currentY, Color(100, 200, 255, alpha))
+        draw.SimpleText(class.StartingFlasks, "SoulsStats", w - padding - 15 * scale, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
     end
 
     -- Confirm Button (Bottom Center-ish)
-    local confirmBtn = CreateDSButton(self.MainPanel, "Select " .. class.Name, scrH - 120, function()
+    local confirmBtn = CreateDSButton(self.MainPanel, "Select " .. class.Name, scrH - 120 * scale, function()
         GSouls:ShowConfirmation("ARE YOU SURE?", "You cannot change your starting character unless you delete your character entirely.", function()
             print("Character Selected: " .. class.Name)
             self.MainPanel:AlphaTo(0, 0.5, 0, function()
@@ -1261,7 +1273,6 @@ function GSouls:CreateDetailsPanel(class)
             net.SendToServer()
         end)
     end)
-    confirmBtn:SetPos(scrW / 2 - 200, scrH - 120)
     confirmBtn:SetAlpha(0)
     confirmBtn:AlphaTo(255, 0.5, 0.05)
     
@@ -1273,6 +1284,7 @@ end
 
 function GSouls:ShowConfirmation(title, message, onYes, onNo)
     local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
     
     local overlay = vgui.Create("DPanel", self.MainPanel)
     overlay:SetSize(scrW, scrH)
@@ -1286,7 +1298,7 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
         surface.DrawRect(0, 0, w, h)
     end
     
-    local boxW, boxH = 500, 320
+    local boxW, boxH = math.min(scrW * 0.9, 500 * scale), math.min(scrH * 0.9, 320 * scale)
     local box = vgui.Create("DPanel", overlay)
     box:SetSize(boxW, boxH)
     box:Center()
@@ -1301,44 +1313,44 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
         
         -- Corner highlights
         surface.SetDrawColor(80, 80, 80, 255)
-        surface.DrawRect(0, 0, 15, 2)
-        surface.DrawRect(0, 0, 2, 15)
-        surface.DrawRect(w - 15, 0, 15, 2)
-        surface.DrawRect(w - 2, 0, 2, 15)
-        surface.DrawRect(0, h - 2, 15, 2)
-        surface.DrawRect(0, h - 15, 2, 15)
-        surface.DrawRect(w - 15, h - 2, 15, 2)
-        surface.DrawRect(w - 2, h - 15, 2, 15)
+        surface.DrawRect(0, 0, 15 * scale, 2)
+        surface.DrawRect(0, 0, 2, 15 * scale)
+        surface.DrawRect(w - 15 * scale, 0, 15 * scale, 2)
+        surface.DrawRect(w - 2, 0, 2, 15 * scale)
+        surface.DrawRect(0, h - 2, 15 * scale, 2)
+        surface.DrawRect(0, h - 15 * scale, 2, 15 * scale)
+        surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
+        surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         
-        draw.SimpleText(title, "SoulsMenu", w/2, 35, Color(230, 180, 60), TEXT_ALIGN_CENTER)
+        draw.SimpleText(title, "SoulsMenu", w/2, 35 * scale, Color(230, 180, 60), TEXT_ALIGN_CENTER)
     end
     
     local content = vgui.Create("DLabel", box)
-    local wrapped = GSouls:WrapText(message, "SoulsStats", boxW - 80)
+    local wrapped = GSouls:WrapText(message, "SoulsStats", boxW - 80 * scale)
     content:SetText(wrapped)
     content:SetFont("SoulsStats")
-    content:SetSize(boxW - 80, boxH - 140)
-    content:SetPos(40, 75)
+    content:SetSize(boxW - 80 * scale, boxH - 140 * scale)
+    content:SetPos(40 * scale, 75 * scale)
     content:SetContentAlignment(5) -- Center
     content:SetTextColor(Color(200, 200, 200))
 
-    local btnYes = CreateDSButton(box, "YES", boxH - 85, function()
+    local btnYes = CreateDSButton(box, "YES", boxH - 85 * scale, function()
         overlay:AlphaTo(0, 0.2, 0, function()
             overlay:Remove()
             if onYes then onYes() end
         end)
     end)
-    btnYes:SetSize(180, 40)
-    btnYes:SetPos(boxW/2 - 195, boxH - 85)
+    btnYes:SetSize(boxW * 0.35, 40 * scale)
+    btnYes:SetPos(boxW * 0.1, boxH - 85 * scale)
     
-    local btnNo = CreateDSButton(box, "NO", boxH - 85, function()
+    local btnNo = CreateDSButton(box, "NO", boxH - 85 * scale, function()
         overlay:AlphaTo(0, 0.2, 0, function()
             overlay:Remove()
             if onNo then onNo() end
         end)
     end)
-    btnNo:SetSize(180, 40)
-    btnNo:SetPos(boxW/2 + 15, boxH - 85)
+    btnNo:SetSize(boxW * 0.35, 40 * scale)
+    btnNo:SetPos(boxW * 0.55, boxH - 85 * scale)
 end
 
 -- Helper for text wrapping (pixel-based)
