@@ -764,7 +764,7 @@ function GSouls:OpenHelp()
         end
 
         local guide = {
-            { "CONTROLS", "Mastering your character's movement is vital for survival:\n• M1: Attack\n• M2: Shield / Parry\n• R: Use Estus Flask\n• E: Kick / Push Attack\n• CTRL / SPACEBAR: Roll & Jump\n• ALT: Alt Walk" },
+            { "CONTROLS", "Mastering your character's movement is vital for survival:\n• M1: Attack\n• M2: Shield / Parry\n• R: Use Estus Flask\n• E: Kick / Push Attack\n• F: Interact\n• CTRL / SPACEBAR: Roll & Jump\n• ALT: Alt Walk" },
             { "THE JOURNEY BEGINS", "Welcome to GSouls. Your adventure starts with choosing a Character Class. This is a foundational choice - each class starts with unique Attributes (Stats) and Starting Equipment. Choose a class that matches your preferred playstyle, whether it's the high-vitality Knight or the versatile Warrior. Note: This choice is permanent for your current character slot until you Prestige or delete them." },
             { "SOULS: CURRENCY & EXPERIENCE", "Souls are the lifeblood of GSouls. You earn them by defeating enemies and bosses. They function as both your gold and your XP. You will need Souls to buy items from merchants and, most importantly, to level up your Attributes. If you die, you risk losing your current Soul count - spend them wisely." },
             { "THE BONFIRE: YOUR SANCTUARY", "Bonfires are rare safe havens scattered throughout the world. Resting at a Bonfire will fully restore your Health, Stamina, and Estus Flasks. While resting at a Bonfire, you are completely shielded from all damage. Unlike other lands, resting here will NOT cause defeated enemies to respawn. You must visit a Bonfire to access the Leveling Menu and increase your stats." },

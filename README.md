@@ -29,6 +29,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **M2**: Shield / Parry
 - **R**: Use Estus Flask
 - **E**: Kick / Push Attack
+- **F**: Interact
 - **CTRL / SPACEBAR**: Dodge Roll & Jump
 - **ALT**: Alt Walk
 
