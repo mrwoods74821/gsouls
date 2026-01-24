@@ -92,7 +92,7 @@ local function UpdateEmbers(w, h)
     end
 end
 
-local function CreateDSButton(parent, text, y, callback)
+local function CreateDSButton(parent, text, y, callback, silent)
     local btn = vgui.Create("DButton", parent)
     btn:SetText("") -- Clear default text
     btn:SetSize(450, 40)
@@ -130,7 +130,9 @@ local function CreateDSButton(parent, text, y, callback)
     end
 
     btn.DoClick = function(s)
-        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        if not silent then
+            LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        end
         if callback then callback(s) end
     end
     return btn
@@ -422,6 +424,9 @@ function GSouls:OpenNewGame()
         end
         
         local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
+            -- Play return sound
+            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+
             -- Smoothly go back
             local currentChildren = self.MainPanel:GetChildren()
             for _, child in pairs(currentChildren) do
@@ -442,7 +447,7 @@ function GSouls:OpenNewGame()
                     GSouls:SetupMainButtons()
                 end
             end)
-        end)
+        end, true)
         backBtn:SetPos(ScrW() / 2 - 200, ScrH() - 80)
         backBtn:SetAlpha(0)
         backBtn:AlphaTo(255, 0.5, 0.1)
@@ -505,6 +510,9 @@ function GSouls:OpenLoadGame()
         end
         
         local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
+            -- Play return sound
+            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+
             -- Smoothly go back
             local currentChildren = self.MainPanel:GetChildren()
             for _, child in pairs(currentChildren) do
@@ -525,7 +533,7 @@ function GSouls:OpenLoadGame()
                     GSouls:SetupMainButtons()
                 end
             end)
-        end)
+        end, true)
         backBtn:SetPos(ScrW() / 2 - 200, ScrH() - 80)
         backBtn:SetAlpha(0)
         backBtn:AlphaTo(255, 0.5, 0.1)
@@ -783,6 +791,9 @@ function GSouls:OpenHelp()
         end
         
         local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 100, function()
+            -- Play return sound
+            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+
             local currentChildren = self.MainPanel:GetChildren()
             for _, child in pairs(currentChildren) do
                 child:AlphaTo(0, 0.3, 0, function() child:Remove() end)
@@ -802,7 +813,7 @@ function GSouls:OpenHelp()
                     GSouls:SetupMainButtons()
                 end
             end)
-        end)
+        end, true)
         backBtn:SetAlpha(0)
         backBtn:AlphaTo(255, 0.5, 0)
     end)
@@ -963,6 +974,10 @@ function GSouls:OpenSystem()
                     end
                 end
 
+                function row:OnCursorEntered()
+                    LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
+                end
+
                 local label = vgui.Create("DLabel", row)
                 label:SetText(item.name)
                 label:SetFont("SoulsStats")
@@ -999,6 +1014,11 @@ function GSouls:OpenSystem()
                     function slider:OnValueChanged(val)
                         valLabel:SetText(string.format("%.2f", val))
                     end
+
+                    function slider.Slider:OnMousePressed(mousecode)
+                        self.BaseClass.OnMousePressed(self, mousecode)
+                        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+                    end
                     
                     -- Hover logic
                     function row:Think()
@@ -1029,7 +1049,6 @@ function GSouls:OpenSystem()
                     toggle:SetSize(24, 24)
                     toggle:Dock(RIGHT)
                     toggle:DockMargin(0, 8, 0, 8)
-                    toggle:SetConVar(item.convar)
                     
                     function toggle:Paint(w, h)
                         surface.SetDrawColor(50, 50, 50, 255)
@@ -1039,6 +1058,18 @@ function GSouls:OpenSystem()
                             surface.SetDrawColor(230, 180, 60, 255)
                             surface.DrawRect(4, 4, w - 8, h - 8)
                         end
+                    end
+
+                    -- Force initial value from ConVar without triggering sound
+                    local cv = GetConVar(item.convar)
+                    if cv then
+                        toggle:SetChecked(cv:GetBool())
+                    end
+
+                    -- Now add the change sound after initial state is set
+                    function toggle:OnChange(val)
+                        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+                        RunConsoleCommand(item.convar, val and "1" or "0")
                     end
                 elseif item.type == "button" then
                     local sbtn = CreateDSButton(row, item.btnText or "OPEN", 7, item.callback)
@@ -1054,7 +1085,10 @@ function GSouls:OpenSystem()
         footer:Dock(BOTTOM)
         footer:SetPaintBackground(false)
 
-        local okBtn = CreateDSButton(footer, "OK", 20, function() -- Adjusted y from 15 to 20
+        local applyBtn = CreateDSButton(footer, "APPLY", 20, function() -- Adjusted y from 15 to 20
+            -- Play return sound
+            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+            
             -- Smoothly go back
             local currentChildren = self.MainPanel:GetChildren()
             for _, child in pairs(currentChildren) do
@@ -1075,9 +1109,9 @@ function GSouls:OpenSystem()
                     GSouls:SetupMainButtons()
                 end
             end)
-        end)
-        okBtn:SetSize(300, 40)
-        okBtn:SetPos(frameW/2 - 310, 20)
+        end, true)
+        applyBtn:SetSize(300, 40)
+        applyBtn:SetPos(frameW/2 - 310, 20)
         
         local defBtn = CreateDSButton(footer, "DEFAULTS", 20, function()
             for _, group in ipairs(settings) do
@@ -1092,7 +1126,6 @@ function GSouls:OpenSystem()
             end
             
             -- Refresh the menu to show reverted values
-            LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
             self:OpenSystem()
         end)
         defBtn:SetSize(300, 40)

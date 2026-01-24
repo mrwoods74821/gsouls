@@ -9,6 +9,7 @@ resource.AddFile("sound/gsouls/gsouls-death.wav")
 resource.AddFile("sound/gsouls/gsouls-start.mp3")
 resource.AddFile("sound/gsouls/gsouls-rollover.mp3")
 resource.AddFile("sound/gsouls/gsouls-select.mp3")
+resource.AddFile("sound/gsouls/gsouls-return.mp3")
 resource.AddFile("resource/fonts/OptimusPrinceps.ttf")
 resource.AddFile("resource/fonts/OptimusPrincepsSemiBold.ttf")
 
