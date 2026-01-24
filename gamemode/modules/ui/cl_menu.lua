@@ -1,0 +1,742 @@
+GSouls = GSouls or {}
+
+-- Custom fonts for Souls aesthetic
+surface.CreateFont("SoulsLogo", {
+    font = "OptimusPrinceps",
+    size = ScreenScale(40),
+    weight = 500,
+    antialias = true,
+})
+
+surface.CreateFont("SoulsMenu", {
+    font = "OptimusPrinceps",
+    size = ScreenScale(12),
+    weight = 500,
+    antialias = true,
+})
+
+surface.CreateFont("SoulsCopyright", {
+    font = "OptimusPrinceps",
+    size = ScreenScale(6),
+    weight = 400,
+    antialias = true,
+})
+
+surface.CreateFont("SoulsStats", {
+    font = "OptimusPrinceps",
+    size = ScreenScale(10),
+    weight = 500,
+    antialias = true,
+})
+
+local titleMat = Material("gsouls/gsouls-title.png", "smooth")
+local btnMat = Material("gsouls/gsouls-button.png", "smooth")
+local glowMat = Material("sprites/glow04_noz") -- Standard GMod glow sprite
+local menuMusic
+
+-- Realistic Ember Effect
+local embers = {}
+local function UpdateEmbers(w, h)
+    local curTime = RealTime()
+    
+    -- Spawn new embers
+    if #embers < 60 then
+        table.insert(embers, {
+            x = math.random(0, w),
+            y = h + 10,
+            size = math.Rand(1, 3),
+            speed = math.Rand(20, 50),
+            drift = math.Rand(-5, 5),
+            sinOffset = math.random(0, 100),
+            flickerOffset = math.Rand(0, math.pi * 2),
+            life = math.Rand(5, 10),
+            startTime = curTime,
+            color = Color(255, math.random(80, 150), 30, 0)
+        })
+    end
+
+    for i = #embers, 1, -1 do
+        local p = embers[i]
+        local age = curTime - p.startTime
+        local ratio = age / p.life
+        
+        if ratio >= 1 then
+            table.remove(embers, i)
+            continue
+        end
+
+        -- Movement (Bottom to Top)
+        p.y = p.y - p.speed * RealFrameTime()
+        p.x = p.x + (p.drift + math.sin(curTime + p.sinOffset) * 10) * RealFrameTime()
+
+        -- Fade in/out
+        local alpha = 0
+        if ratio < 0.2 then
+            alpha = (ratio / 0.2) * 150
+        elseif ratio > 0.7 then
+            alpha = (1 - (ratio - 0.7) / 0.3) * 150
+        else
+            alpha = 150
+        end
+
+        -- Add flicker
+        local flicker = math.sin(curTime * 15 + p.flickerOffset) * 30
+        p.color.a = math.Clamp(alpha + flicker, 0, 255)
+    end
+end
+
+local function CreateDSButton(parent, text, y, callback)
+    local btn = vgui.Create("DButton", parent)
+    btn:SetText("") -- Clear default text
+    btn:SetSize(400, 30)
+    btn:SetPos(ScrW() / 2 - 200, y)
+    
+    local color_normal = Color(150, 150, 150)
+    local color_text_hover = Color(230, 180, 60) -- Classic Yellow
+    local color_overlay_hover = Color(235, 120, 30) -- Deeper Orange
+    
+    function btn:Paint(w, h)
+        local hovered = self:IsHovered()
+        local text_color = hovered and color_text_hover or color_normal
+        local text_str = text
+        
+        if hovered then
+            -- Button Overlay Background
+            surface.SetMaterial(btnMat)
+            surface.SetDrawColor(color_overlay_hover.r, color_overlay_hover.g, color_overlay_hover.b, 120)
+            surface.DrawTexturedRect(0, 0, w, h)
+
+            -- Selection glow
+            for i = 1, 3 do
+                draw.SimpleText(text_str, "SoulsMenu", w/2, h/2, Color(text_color.r, text_color.g, text_color.b, 15 / i), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+        end
+        
+        draw.SimpleText(text_str, "SoulsMenu", w/2, h/2, text_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+    
+    function btn:OnCursorEntered()
+        LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
+    end
+
+    btn.DoClick = function(s)
+        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        if callback then callback(s) end
+    end
+    return btn
+end
+
+function GSouls:SetupMainBackground(panel)
+    if not IsValid(panel) then return end
+    
+    function panel:Paint(w, h)
+        local curTime = RealTime()
+        local alpha = math.Clamp((curTime - GSouls.FadeStartTime) / GSouls.FadeDuration, 0, 1)
+
+        -- Background
+        surface.SetDrawColor(0, 0, 0, 255)
+        surface.DrawRect(0, 0, w, h)
+
+        -- Draw Embers
+        UpdateEmbers(w, h)
+        for _, p in ipairs(embers) do
+            local pAlpha = p.color.a * alpha
+            
+            -- Core ember (slightly brighter)
+            surface.SetDrawColor(p.color.r, p.color.g, p.color.b, pAlpha)
+            draw.NoTexture()
+            surface.DrawRect(p.x, p.y, p.size, p.size)
+            
+            -- Glow layer (using the sprite)
+            surface.SetMaterial(glowMat)
+            surface.SetDrawColor(p.color.r, p.color.g, p.color.b, pAlpha * 0.6)
+            local glowSize = p.size * 6
+            surface.DrawTexturedRect(p.x - glowSize/2, p.y - glowSize/2, glowSize, glowSize)
+            
+            -- Extra inner glow for intensity
+            surface.SetDrawColor(255, 200, 100, pAlpha * 0.4)
+            local innerGlow = p.size * 3
+            surface.DrawTexturedRect(p.x - innerGlow/2, p.y - innerGlow/2, innerGlow, innerGlow)
+        end
+        
+        local centerX, centerY = w / 2, h / 2
+        
+        -- Title Logo Image (Relative to 1563x263)
+        local baseWidth = w * 0.45 -- 45% of screen width
+        local aspectRatio = 263 / 1563
+        local imgW, imgH = baseWidth, baseWidth * aspectRatio
+        
+        surface.SetMaterial(titleMat)
+        surface.SetDrawColor(255, 255, 255, 220 * alpha)
+        surface.DrawTexturedRect(centerX - imgW / 2, h * 0.4 - imgH / 2, imgW, imgH)
+
+        if GSouls.MenuState == "INITIAL" or GSouls.MenuState == "TRANSITION_TO_MAIN" then
+            local promptAlpha = 255 -- Static text, no pulsing
+            
+            -- Smooth fade out when transitioning
+            if GSouls.MenuState == "TRANSITION_TO_MAIN" then
+                local transAlpha = math.Clamp(1 - (curTime - GSouls.TransitionStartTime) / 0.5, 0, 1)
+                promptAlpha = promptAlpha * transAlpha
+            end
+            
+            draw.SimpleText("PRESS ANY BUTTON", "SoulsMenu", centerX, h * 0.7, Color(200, 200, 200, promptAlpha * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+
+        -- Copyright Text
+        local copyrightStr = "Dark Souls™ is a trademark of BANDAI NAMCO Entertainment Inc. / FromSoftware, Inc. | GSouls created by Dayflare © 2026"
+        draw.SimpleText(copyrightStr, "SoulsCopyright", centerX, h - 20, Color(100, 100, 100, 150 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+
+        -- Fade in from black overlay (only at start)
+        if curTime < GSouls.FadeStartTime + GSouls.FadeDuration then
+            local overlayAlpha = 255 * (1 - alpha)
+            surface.SetDrawColor(0, 0, 0, overlayAlpha)
+            surface.DrawRect(0, 0, w, h)
+        end
+    end
+end
+
+function GSouls:OpenMainMenu(hasCharacter)
+    if IsValid(self.MainPanel) then self.MainPanel:Remove() end
+    
+    self.HasCharacter = hasCharacter -- Store the state
+    
+    -- Only stopsound and restart music if not already playing correctly
+    if not menuMusic or not menuMusic:IsValid() then
+        RunConsoleCommand("stopsound")
+        
+        timer.Simple(0.1, function()
+            if not IsValid(self.MainPanel) then return end
+            
+            sound.PlayFile("sound/gsouls/gsouls-theme.mp3", "noplay", function(station, errCode, errStr)
+                if IsValid(station) then
+                    menuMusic = station
+                    menuMusic:EnableLooping(true)
+                    menuMusic:Play()
+                    menuMusic:SetVolume(0.35)
+                else
+                    print("Error playing menu music: " .. errStr)
+                end
+            end)
+        end)
+    end
+    
+    local scrW, scrH = ScrW(), ScrH()
+    
+    self.MainPanel = vgui.Create("DPanel")
+    self.MainPanel:SetSize(scrW, scrH)
+    self.MainPanel:MakePopup()
+    self.MainPanel:RequestFocus()
+    
+    self.MenuState = "INITIAL"
+    self.FadeStartTime = RealTime()
+    self.FadeDuration = 2.0
+    
+    function self.MainPanel:OnRemove()
+        if menuMusic and menuMusic:IsValid() then
+            menuMusic:Stop()
+            menuMusic = nil
+        end
+    end
+
+    function self.MainPanel:OnKeyCodePressed(key)
+        if GSouls.MenuState == "INITIAL" then
+            GSouls.MenuState = "TRANSITION_TO_MAIN"
+            GSouls.TransitionStartTime = RealTime()
+            
+            -- Play start sound
+            LocalPlayer():EmitSound("gsouls/gsouls-start.mp3", 0, 100, 1)
+            
+            -- 1.5s total: 0.5s to fade out text + 1s delay
+            timer.Simple(1.5, function()
+                if IsValid(GSouls.MainPanel) then
+                    GSouls.MenuState = "MAIN"
+                    GSouls:SetupMainButtons()
+                end
+            end)
+        end
+    end
+
+    function self.MainPanel:OnMousePressed(mouse)
+        if GSouls.MenuState == "INITIAL" then
+            GSouls.MenuState = "TRANSITION_TO_MAIN"
+            GSouls.TransitionStartTime = RealTime()
+            
+            -- Play start sound
+            LocalPlayer():EmitSound("gsouls/gsouls-start.mp3", 0, 100, 1)
+            
+            -- 1.5s total: 0.5s to fade out text + 1s delay
+            timer.Simple(1.5, function()
+                if IsValid(GSouls.MainPanel) then
+                    GSouls.MenuState = "MAIN"
+                    GSouls:SetupMainButtons()
+                end
+            end)
+        end
+    end
+    
+    self:SetupMainBackground(self.MainPanel)
+    
+    -- Initial state: buttons are not created yet
+end
+
+function GSouls:SetupMainButtons()
+    if not IsValid(self.MainPanel) then return end
+    
+    local scrW, scrH = ScrW(), ScrH()
+    local startY = scrH * 0.55
+    local spacing = 35
+    
+    local buttons = {}
+    
+    -- Only add Load Game if the player has a character
+    if self.HasCharacter then
+        table.insert(buttons, { "Load Game", function() print("Load Game clicked") end })
+    end
+    
+    table.insert(buttons, { "New Game", function() self:OpenNewGame() end })
+    table.insert(buttons, { "System", function() print("System clicked") end })
+    table.insert(buttons, { "Help", function() self:OpenHelp() end })
+    table.insert(buttons, { "Disconnect", function() RunConsoleCommand("disconnect") end })
+    
+    for i, data in ipairs(buttons) do
+        local btn = CreateDSButton(self.MainPanel, data[1], startY + spacing * (i-1), data[2])
+        btn:SetAlpha(0)
+        btn:AlphaTo(255, 0.5, 0) -- All buttons fade in at once
+    end
+end
+
+function GSouls:OpenNewGame()
+    -- Fade out current contents
+    local children = self.MainPanel:GetChildren()
+    for _, child in pairs(children) do
+        child:AlphaTo(0, 0.3, 0, function()
+            child:Remove()
+        end)
+    end
+    
+    timer.Simple(0.4, function()
+        if not IsValid(self.MainPanel) then return end
+        
+        self.MainPanel.TitleFadeStart = RealTime()
+
+        function self.MainPanel:Paint(w, h)
+            local curTime = RealTime()
+            local alphaFade = math.Clamp((curTime - (self.TitleFadeStart or 0)) / 0.5, 0, 1)
+
+            -- Background
+            surface.SetDrawColor(0, 0, 0, 255)
+            surface.DrawRect(0, 0, w, h)
+            
+            -- Embers
+            UpdateEmbers(w, h)
+            for _, p in ipairs(embers) do
+                local pAlpha = p.color.a * alphaFade
+                surface.SetMaterial(glowMat)
+                surface.SetDrawColor(p.color.r, p.color.g, p.color.b, pAlpha * 0.5)
+                local glowSize = p.size * 6
+                surface.DrawTexturedRect(p.x - glowSize/2, p.y - glowSize/2, glowSize, glowSize)
+            end
+            
+            local alpha = alphaFade * 255
+            draw.SimpleText("SELECT CHARACTER", "SoulsLogo", w/2, h * 0.05, Color(200, 200, 200, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+        end
+        
+        local classes = self:GetAllClasses()
+        local listX = ScrW() / 2 - 200
+        local startY = ScrH() * 0.35
+        
+        self.ClassButtons = {}
+        for i, class in ipairs(classes) do
+            local classBtn = CreateDSButton(self.MainPanel, class.Name, startY + (i-1) * 45, function()
+                self:ShowClassDetails(class)
+                self.SelectedClassID = class.ID
+            end)
+            classBtn:SetPos(listX, startY + (i-1) * 45)
+            classBtn:SetAlpha(0)
+            classBtn:AlphaTo(255, 0.5, 0)
+            self.ClassButtons[class.ID] = classBtn
+
+            -- Paint override removed (no yellow line)
+        end
+        
+        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
+            -- Smoothly go back
+            local currentChildren = self.MainPanel:GetChildren()
+            for _, child in pairs(currentChildren) do
+                child:AlphaTo(0, 0.3, 0, function() child:Remove() end)
+            end
+            timer.Simple(0.4, function()
+                if IsValid(self.MainPanel) then
+                    GSouls.MenuState = "MAIN"
+                    GSouls:SetupMainBackground(self.MainPanel)
+                    GSouls:SetupMainButtons()
+                end
+            end)
+        end)
+        backBtn:SetPos(ScrW() / 2 - 200, ScrH() - 80)
+        backBtn:SetAlpha(0)
+        backBtn:AlphaTo(255, 0.5, 0.1)
+        
+        -- Automatically show details of the first class
+        if classes[1] then
+            self:ShowClassDetails(classes[1])
+            self.SelectedClassID = classes[1].ID
+        end
+    end)
+end
+
+function GSouls:OpenHelp()
+    -- Fade out current contents
+    local children = self.MainPanel:GetChildren()
+    for _, child in pairs(children) do
+        child:AlphaTo(0, 0.3, 0, function()
+            child:Remove()
+        end)
+    end
+    
+    timer.Simple(0.4, function()
+        if not IsValid(self.MainPanel) then return end
+        
+        self.MainPanel.TitleFadeStart = RealTime()
+
+        function self.MainPanel:Paint(w, h)
+            surface.SetDrawColor(0, 0, 0, 255)
+            surface.DrawRect(0, 0, w, h)
+            
+            local alpha = math.Clamp((RealTime() - (self.TitleFadeStart or 0)) / 0.5, 0, 1) * 255
+            draw.SimpleText("GAMEPLAY GUIDE", "SoulsLogo", w/2, h * 0.05, Color(200, 200, 200, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+        end
+        
+        local scrW, scrH = ScrW(), ScrH()
+        
+        -- Container Panel for standard Souls-like frame
+        local container = vgui.Create("DPanel", self.MainPanel)
+        container:SetSize(scrW * 0.6, scrH * 0.65)
+        container:SetPos(scrW * 0.2, scrH * 0.15)
+        container:SetAlpha(0)
+        container:AlphaTo(255, 0.5, 0)
+        
+        function container:Paint(w, h)
+            local alpha = self:GetAlpha()
+            
+            -- Dark Inner
+            surface.SetDrawColor(10, 10, 10, 220 * (alpha / 255))
+            surface.DrawRect(0, 0, w, h)
+            
+            -- Frame/Border (Stone-ish)
+            surface.SetDrawColor(50, 50, 50, 255 * (alpha / 255))
+            surface.DrawOutlinedRect(0, 0, w, h, 2)
+            
+            -- Corner highlights
+            surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
+            surface.DrawRect(0, 0, 15, 2)
+            surface.DrawRect(0, 0, 2, 15)
+            surface.DrawRect(w - 15, 0, 15, 2)
+            surface.DrawRect(w - 2, 0, 2, 15)
+            surface.DrawRect(0, h - 2, 15, 2)
+            surface.DrawRect(0, h - 15, 2, 15)
+            surface.DrawRect(w - 15, h - 2, 15, 2)
+            surface.DrawRect(w - 2, h - 15, 2, 15)
+        end
+
+        -- Scroll Panel for comprehensive content
+        local scroll = vgui.Create("DScrollPanel", container)
+        scroll:Dock(FILL)
+        scroll:DockMargin(30, 30, 30, 30)
+
+        -- Style the scrollbar
+        local sbar = scroll:GetVBar()
+        function sbar:Paint(w, h) end
+        function sbar.btnUp:Paint(w, h) end
+        function sbar.btnDown:Paint(w, h) end
+        function sbar.btnGrip:Paint(w, h)
+            surface.SetDrawColor(100, 100, 100, 100)
+            surface.DrawRect(w * 0.4, 0, w * 0.2, h)
+        end
+
+        local guide = {
+            { "THE JOURNEY BEGINS", "Welcome to GSouls. Your adventure starts with choosing a Character Class. This is a foundational choice - each class starts with unique Attributes (Stats) and Starting Equipment. Choose a class that matches your preferred playstyle, whether it's the high-vitality Knight or the versatile Warrior. Note: This choice is permanent for your current character slot until you Prestige or delete them." },
+            { "SOULS: CURRENCY & EXPERIENCE", "Souls are the lifeblood of GSouls. You earn them by defeating enemies and bosses. They function as both your gold and your XP. You will need Souls to buy items from merchants and, most importantly, to level up your Attributes. If you die, you risk losing your current Soul count - spend them wisely." },
+            { "THE BONFIRE: YOUR SANCTUARY", "Bonfires are rare safe havens scattered throughout the world. Resting at a Bonfire will fully restore your Health, Stamina, and Estus Flasks. While resting at a Bonfire, you are completely shielded from all damage. Unlike other lands, resting here will NOT cause defeated enemies to respawn. You must visit a Bonfire to access the Leveling Menu and increase your stats." },
+            { "ATTRIBUTES & LEVELING", "There are several key attributes you can increase: \n• VITALITY: Increases your maximum Health.\n• ENDURANCE: Increases your maximum Stamina and equipment load.\n• STRENGTH & DEXTERITY: Required for using heavy or fast weapons and increases their damage.\n• ATTUNEMENT, INTELLIGENCE, & FAITH: Necessary for those who seek to master magic, miracles, and sorceries.\n• RESISTANCE: Increases your defense and resistance to status effects." },
+            { "MASTERING COMBAT", "Combat is slow, tactical, and punishing. Button-mashing will lead to a swift death. \n• STAMINA: Every action (attacking, blocking, rolling) consumes Stamina. If it runs out, you are vulnerable.\n• DODGE ROLL: Your primary defensive tool. Rolling provides 'i-frames' (invincibility frames) where you cannot be hit.\n• PARRYING: Time your block perfectly against an enemy attack to stagger them, opening them up for a devastating 'Riposte' (critical hit)." },
+            { "ESTUS FLASKS", "The Estus Flask is your primary source of healing. It has limited charges that only refill when you rest at a Bonfire. Use them sparingly during long treks between checkpoints." },
+            { "WEAPON SYSTEM", "In GSouls, you do not start with a default inventory of Garry's Mod weapons. You must use the weapons provided by your class or find/buy new ones in the world. Different weapons have different 'movesets' - master the timing of your specific blade or shield." },
+            { "DRGBASE INTEGRATION", "GSouls utilizes the DrGBase framework for its NPCs. This means enemies are smarter, more reactive, and capable of complex behaviors like blocking, dodging, and using special abilities. Every encounter requires focus." },
+            { "JOLLY COOPERATION", "The world of GSouls is designed for cooperative play. You can team up with other players to tackle difficult areas or coordinate strategy for massive Boss Battles. Some bosses are nearly impossible to defeat alone." },
+            { "ECONOMY & MICROTRANSACTIONS", "Souls are earned through gameplay, but certain special characters may be available via the Shop. We strive to keep the game balanced - victory cannot be bought, only earned through skill." },
+            { "PRESTIGE SYSTEM", "Once you reach a sufficiently high level, you may choose to Prestige. This resets your character's level and attributes to their starting values but grants permanent, powerful upgrades that persist through death - such as increased Estus capacity." }
+        }
+
+        for _, section in ipairs(guide) do
+            local header = scroll:Add("DLabel")
+            header:SetText(section[1])
+            header:SetFont("SoulsMenu")
+            header:SetTextColor(Color(200, 160, 50))
+            header:Dock(TOP)
+            header:DockMargin(0, 0, 0, 5)
+            header:SizeToContents()
+
+            local desc = scroll:Add("DLabel")
+            local wrapped = GSouls:WrapText(section[2], "SoulsStats", (scrW * 0.6) - 80)
+            desc:SetText(wrapped)
+            desc:SetFont("SoulsStats")
+            desc:SetTextColor(Color(200, 200, 200))
+            desc:SetAutoStretchVertical(true)
+            desc:Dock(TOP)
+            desc:DockMargin(10, 0, 0, 25)
+            desc:SizeToContents()
+        end
+        
+        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 100, function()
+            local currentChildren = self.MainPanel:GetChildren()
+            for _, child in pairs(currentChildren) do
+                child:AlphaTo(0, 0.3, 0, function() child:Remove() end)
+            end
+            timer.Simple(0.4, function()
+                if IsValid(self.MainPanel) then
+                    GSouls.MenuState = "MAIN"
+                    GSouls:SetupMainBackground(self.MainPanel)
+                    GSouls:SetupMainButtons()
+                end
+            end)
+        end)
+        backBtn:SetAlpha(0)
+        backBtn:AlphaTo(255, 0.5, 0)
+    end)
+end
+
+function GSouls:ShowClassDetails(class)
+    if IsValid(self.DetailsArea) then 
+        self.DetailsArea:AlphaTo(0, 0.2, 0, function()
+            self.DetailsArea:Remove()
+            self:CreateDetailsPanel(class)
+        end)
+    else
+        self:CreateDetailsPanel(class)
+    end
+end
+
+function GSouls:CreateDetailsPanel(class)
+    local scrW, scrH = ScrW(), ScrH()
+    
+    self.DetailsArea = vgui.Create("DPanel", self.MainPanel)
+    self.DetailsArea:SetSize(scrW, scrH)
+    self.DetailsArea:SetAlpha(0)
+    self.DetailsArea:AlphaTo(255, 0.4, 0)
+    self.DetailsArea:SetZPos(-1) -- Behind buttons
+    
+    function self.DetailsArea:Paint(w, h)
+        -- Semi-transparent background for stats area
+        surface.SetDrawColor(0, 0, 0, 0) -- Invisible background, we just draw content
+        surface.DrawRect(0, 0, w, h)
+    end
+    
+    -- 3D Model View (Left Side)
+    local mdlPanel = vgui.Create("DModelPanel", self.DetailsArea)
+    mdlPanel:SetSize(scrW * 0.45, scrH * 0.85)
+    mdlPanel:SetPos(scrW * 0.02, scrH * 0.1)
+    mdlPanel:SetModel(class.Model)
+    mdlPanel:SetFOV(35)
+    mdlPanel:SetCamPos(Vector(140, 8, 38)) -- Moved Y from 15 to 8 to shift model right
+    mdlPanel:SetLookAt(Vector(0, 8, 34)) -- Adjusted focal point
+    
+    -- Dramatic Lighting
+    mdlPanel:SetDirectionalLight(BOX_TOP, Color(255, 255, 255))
+    mdlPanel:SetDirectionalLight(BOX_FRONT, Color(255, 220, 150))
+    mdlPanel:SetAmbientLight(Color(80, 80, 80)) -- Slight reduction for better drama
+    
+    function mdlPanel:LayoutEntity(ent)
+        ent:SetSequence(ent:LookupSequence("idle") or 0)
+        self:RunAnimation()
+    end
+    
+    -- Stats Panel (Right Side)
+    local statsPanel = vgui.Create("DPanel", self.DetailsArea)
+    statsPanel:SetSize(450, 620)
+    statsPanel:SetPos(scrW * 0.7, scrH * 0.25) -- Moved down from 0.18 to 0.25
+    
+    function statsPanel:Paint(w, h)
+        local alpha = self:GetParent():GetAlpha()
+        local padding = 50 -- Reduced padding (60 -> 50)
+        
+        -- Dark Inner
+        surface.SetDrawColor(10, 10, 10, 220 * (alpha / 255))
+        surface.DrawRect(0, 0, w, h)
+        
+        -- Frame/Border (Stone-ish)
+        surface.SetDrawColor(50, 50, 50, 255 * (alpha / 255))
+        surface.DrawOutlinedRect(0, 0, w, h, 2)
+        
+        -- Corner highlights
+        surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
+        surface.DrawRect(0, 0, 15, 2)
+        surface.DrawRect(0, 0, 2, 15)
+        surface.DrawRect(w - 15, 0, 15, 2)
+        surface.DrawRect(w - 2, 0, 2, 15)
+        surface.DrawRect(0, h - 2, 15, 2)
+        surface.DrawRect(0, h - 15, 2, 15)
+        surface.DrawRect(w - 15, h - 2, 15, 2)
+        surface.DrawRect(w - 2, h - 15, 2, 15)
+        
+        -- Content
+        local currentY = 30 -- Reduced start (40 -> 30)
+        draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))
+        
+        currentY = currentY + 40 -- Reduced gap (45 -> 40)
+        local wrappedDesc = GSouls:WrapText(class.Description, "SoulsStats", w - (padding * 2))
+        draw.DrawText(wrappedDesc, "SoulsStats", padding, currentY, Color(200, 200, 200, alpha), TEXT_ALIGN_LEFT)
+        
+        -- Get text height for spacing
+        surface.SetFont("SoulsStats")
+        local _, lineH = surface.GetTextSize("A")
+        local descLines = table.Count(string.Explode("\n", wrappedDesc))
+        local descHeight = descLines * lineH
+        
+        -- Stats Header
+        currentY = currentY + descHeight + 25 -- Reduced gap (30 -> 25)
+        surface.SetDrawColor(200, 160, 50, 80 * (alpha / 255))
+        surface.DrawRect(padding, currentY, w - (padding * 2), 1)
+        
+        currentY = currentY + 20 -- Reduced gap (25 -> 20)
+        draw.SimpleText("ATTRIBUTES", "SoulsMenu", padding, currentY, Color(150, 150, 150, alpha))
+        
+        currentY = currentY + 35 -- Reduced gap (45 -> 35)
+        -- Individual Stats
+        for stat, val in pairs(class.Stats) do
+            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15, currentY, Color(180, 180, 180, alpha))
+            draw.SimpleText(val, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+            currentY = currentY + 24 -- Reduced stat gap (28 -> 24)
+        end
+        
+        -- Estus
+        currentY = currentY + 25 -- Reduced gap (35 -> 25)
+        draw.SimpleText("STARTING ESTUS", "SoulsStats", padding + 15, currentY, Color(100, 200, 255, alpha))
+        draw.SimpleText(class.StartingFlasks, "SoulsStats", w - padding - 15, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
+    end
+
+    -- Confirm Button (Bottom Center-ish)
+    local confirmBtn = CreateDSButton(self.MainPanel, "Select " .. class.Name, scrH - 120, function()
+        GSouls:ShowConfirmation("ARE YOU SURE?", "You cannot change your starting character unless you delete your character entirely.", function()
+            print("Character Selected: " .. class.Name)
+            self.MainPanel:AlphaTo(0, 0.5, 0, function()
+                self.MainPanel:Remove()
+            end)
+            
+            net.Start("gsouls_select_class")
+                net.WriteString(class.ID)
+            net.SendToServer()
+        end)
+    end)
+    confirmBtn:SetPos(scrW / 2 - 200, scrH - 120)
+    confirmBtn:SetAlpha(0)
+    confirmBtn:AlphaTo(255, 0.5, 0.05)
+    
+    -- We need to handle removing buttons when switching classes
+    self.DetailsArea.OnRemove = function()
+        if IsValid(confirmBtn) then confirmBtn:Remove() end
+    end
+end
+
+function GSouls:ShowConfirmation(title, message, onYes, onNo)
+    local scrW, scrH = ScrW(), ScrH()
+    
+    local overlay = vgui.Create("DPanel", self.MainPanel)
+    overlay:SetSize(scrW, scrH)
+    overlay:SetAlpha(0)
+    overlay:AlphaTo(255, 0.2, 0)
+    overlay:MakePopup()
+    overlay:SetZPos(100)
+    
+    function overlay:Paint(w, h)
+        surface.SetDrawColor(0, 0, 0, 220)
+        surface.DrawRect(0, 0, w, h)
+    end
+    
+    local boxW, boxH = 500, 320
+    local box = vgui.Create("DPanel", overlay)
+    box:SetSize(boxW, boxH)
+    box:Center()
+    
+    function box:Paint(w, h)
+        -- Stone Frame
+        surface.SetDrawColor(10, 10, 10, 255)
+        surface.DrawRect(0, 0, w, h)
+        
+        surface.SetDrawColor(50, 50, 50, 255)
+        surface.DrawOutlinedRect(0, 0, w, h, 2)
+        
+        -- Corner highlights
+        surface.SetDrawColor(80, 80, 80, 255)
+        surface.DrawRect(0, 0, 15, 2)
+        surface.DrawRect(0, 0, 2, 15)
+        surface.DrawRect(w - 15, 0, 15, 2)
+        surface.DrawRect(w - 2, 0, 2, 15)
+        surface.DrawRect(0, h - 2, 15, 2)
+        surface.DrawRect(0, h - 15, 2, 15)
+        surface.DrawRect(w - 15, h - 2, 15, 2)
+        surface.DrawRect(w - 2, h - 15, 2, 15)
+        
+        draw.SimpleText(title, "SoulsMenu", w/2, 35, Color(230, 180, 60), TEXT_ALIGN_CENTER)
+    end
+    
+    local content = vgui.Create("DLabel", box)
+    local wrapped = GSouls:WrapText(message, "SoulsStats", boxW - 80)
+    content:SetText(wrapped)
+    content:SetFont("SoulsStats")
+    content:SetSize(boxW - 80, boxH - 140)
+    content:SetPos(40, 75)
+    content:SetContentAlignment(5) -- Center
+    content:SetTextColor(Color(200, 200, 200))
+
+    local btnYes = CreateDSButton(box, "YES", boxH - 85, function()
+        overlay:AlphaTo(0, 0.2, 0, function()
+            overlay:Remove()
+            if onYes then onYes() end
+        end)
+    end)
+    btnYes:SetSize(180, 30)
+    btnYes:SetPos(boxW/2 - 195, boxH - 85)
+    
+    local btnNo = CreateDSButton(box, "NO", boxH - 85, function()
+        overlay:AlphaTo(0, 0.2, 0, function()
+            overlay:Remove()
+            if onNo then onNo() end
+        end)
+    end)
+    btnNo:SetSize(180, 30)
+    btnNo:SetPos(boxW/2 + 15, boxH - 85)
+end
+
+-- Helper for text wrapping (pixel-based)
+function GSouls:WrapText(text, font, maxWidth)
+    surface.SetFont(font)
+    local words = string.Explode(" ", text)
+    local lines = {}
+    local currentLine = ""
+
+    for _, word in ipairs(words) do
+        local testLine = currentLine == "" and word or currentLine .. " " .. word
+        local w, _ = surface.GetTextSize(testLine)
+
+        if w > maxWidth then
+            if currentLine ~= "" then
+                table.insert(lines, currentLine)
+            end
+            currentLine = word
+        else
+            currentLine = testLine
+        end
+    end
+
+    if currentLine ~= "" then
+        table.insert(lines, currentLine)
+    end
+
+    return table.concat(lines, "\n")
+end
+
+-- Command to test UI
+concommand.Add("gsouls_menu", function()
+    GSouls:OpenMainMenu()
+end)

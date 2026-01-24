@@ -1,0 +1,7 @@
+"gsouls"
+{
+	"base"		"sandbox"
+	"title"		"GSouls"
+	"maps"		"^ds_"
+	"menus"		"1"
+}
