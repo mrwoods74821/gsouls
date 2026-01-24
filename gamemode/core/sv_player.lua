@@ -2,6 +2,8 @@
 
 util.AddNetworkString("gsouls_open_menu")
 util.AddNetworkString("gsouls_select_class")
+util.AddNetworkString("gsouls_load_game")
+util.AddNetworkString("gsouls_delete_character")
 util.AddNetworkString("gsouls_player_died")
 
 -- Helper to cleanup NPC
@@ -25,13 +27,27 @@ end
 function GM:PlayerInitialSpawn(ply)
     print("[GSouls] Player " .. ply:Nick() .. " has joined.")
     
-    local hasCharacter = ply:GetPData("GSoulsClass") != nil
+    local classID = ply:GetPData("GSoulsClass")
+    local hasCharacter = classID != nil
     
+    -- Prevent initial spawn
+    ply._GSoulsInMenu = true
+    ply:KillSilent()
+    ply:Spectate(OBS_MODE_ROAMING)
+
     -- Delay slightly to ensure client is ready
     timer.Simple(1, function()
         if IsValid(ply) then
             net.Start("gsouls_open_menu")
                 net.WriteBool(hasCharacter)
+                if hasCharacter then
+                    net.WriteString(classID)
+                    -- For now, we'll send some default level/xp/stats
+                    -- In the future, these will be stored in PData or a DB
+                    net.WriteInt(ply:GetPData("GSoulsLevel", 1), 32)
+                    net.WriteInt(ply:GetPData("GSoulsXP", 0), 32)
+                    net.WriteInt(ply:GetPData("GSoulsEstus", 1), 32)
+                end
             net.Send(ply)
         end
     end)
@@ -47,6 +63,9 @@ net.Receive("gsouls_select_class", function(len, ply)
         ply:UnLock()
         ply:SetNoDraw(false)
         
+        -- Allow spawning now
+        ply._GSoulsInMenu = false
+        
         -- Cleanup existing NPC if any
         CleanupPlayerNPC(ply)
 
@@ -55,9 +74,63 @@ net.Receive("gsouls_select_class", function(len, ply)
     end
 end)
 
+net.Receive("gsouls_load_game", function(len, ply)
+    local classID = ply:GetPData("GSoulsClass")
+    if classID then
+        local classData = GSouls:GetClass(classID)
+        if classData then
+            ply:SetNWString("GSoulsClass", classID)
+            ply:UnLock()
+            ply:SetNoDraw(false)
+            
+            -- Allow spawning now
+            ply._GSoulsInMenu = false
+            
+            -- Cleanup existing NPC if any
+            CleanupPlayerNPC(ply)
+
+            ply:Spawn()
+            ply:ChatPrint("Welcome back, " .. classData.Name)
+        end
+    end
+end)
+
+net.Receive("gsouls_delete_character", function(len, ply)
+    print("[GSouls] Player " .. ply:Nick() .. " is deleting their character.")
+    
+    -- Clear all character-related PData
+    ply:RemovePData("GSoulsClass")
+    ply:RemovePData("GSoulsLevel")
+    ply:RemovePData("GSoulsXP")
+    ply:RemovePData("GSoulsEstus")
+    
+    -- Reset networked vars
+    ply:SetNWString("GSoulsClass", "")
+    
+    -- Notify client to refresh menu
+    net.Start("gsouls_open_menu")
+        net.WriteBool(false) -- hasCharacter = false
+    net.Send(ply)
+end)
+
+function GM:PlayerLoadout(ply)
+    -- Do not give any default sandbox weapons
+    return true
+end
+
 function GM:PlayerSpawn(ply)
     self.BaseClass.PlayerSpawn(self, ply)
     
+    -- If we are in the menu, don't do anything else (should be handled by spectator mode)
+    if ply._GSoulsInMenu then 
+        ply:Spectate(OBS_MODE_ROAMING)
+        return 
+    end
+
+    -- Strip everything just in case
+    ply:StripWeapons()
+    ply:StripAmmo()
+
     -- Disable default zoom
     ply:SetCanZoom(false)
     
@@ -166,11 +239,6 @@ function GM:PlayerSpawn(ply)
         else
             ply:SetModel(classData.Model or "models/player/kleiner.mdl")
         end
-    else
-        -- Initial spawn (before class selection)
-        ply:SetModel("models/player/kleiner.mdl")
-        ply:SetNoDraw(true)
-        ply:Lock()
     end
 end
 
@@ -204,6 +272,10 @@ end
 
 -- Prevent immediate respawn
 function GM:PlayerDeathThink(ply)
+    if ply._GSoulsInMenu then
+        return false
+    end
+
     if ply._GSoulsDeathTime and CurTime() < ply._GSoulsDeathTime + 6 then
         return false
     end

@@ -250,10 +250,11 @@ function GSouls:FadeTitle(target, duration)
     end)
 end
 
-function GSouls:OpenMainMenu(hasCharacter)
+function GSouls:OpenMainMenu(hasCharacter, charData)
     if IsValid(self.MainPanel) then self.MainPanel:Remove() end
     
     self.HasCharacter = hasCharacter -- Store the state
+    self.CharacterData = charData -- Store the saved character info
     
     -- Only stopsound and restart music if not already playing correctly
     if not menuMusic or not menuMusic:IsValid() then
@@ -345,10 +346,10 @@ function GSouls:SetupMainButtons()
     
     -- Only add Load Game if the player has a character
     if self.HasCharacter then
-        table.insert(buttons, { "Load Game", function() print("Load Game clicked") end })
+        table.insert(buttons, { "Load Game", function() self:OpenLoadGame() end })
+    else
+        table.insert(buttons, { "New Game", function() self:OpenNewGame() end })
     end
-    
-    table.insert(buttons, { "New Game", function() self:OpenNewGame() end })
     table.insert(buttons, { "System", function() self:OpenSystem() end })
     table.insert(buttons, { "Help", function() self:OpenHelp() end })
     table.insert(buttons, { "Disconnect", function() RunConsoleCommand("disconnect") end })
@@ -371,7 +372,6 @@ function GSouls:OpenNewGame()
     
     -- Fade out logo
     if IsValid(self.MainPanel) then
-        self.MainPanel:LerpPositions(0, 0, 0.3) -- Dummy lerp to trigger Think if needed, but we'll use a property
         local start = self.MainPanel.LogoAlphaMult or 1
         local startTime = RealTime()
         hook.Add("Think", "GSoulsLogoFadeOut", function()
@@ -424,8 +424,6 @@ function GSouls:OpenNewGame()
             classBtn:SetAlpha(0)
             classBtn:AlphaTo(255, 0.5, 0)
             self.ClassButtons[class.ID] = classBtn
-
-            -- Paint override removed (no yellow line)
         end
         
         local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
@@ -460,6 +458,212 @@ function GSouls:OpenNewGame()
             self.SelectedClassID = classes[1].ID
         end
     end)
+end
+
+function GSouls:OpenLoadGame()
+    -- Fade out current contents
+    local children = self.MainPanel:GetChildren()
+    for _, child in pairs(children) do
+        child:AlphaTo(0, 0.3, 0, function()
+            child:Remove()
+        end)
+    end
+    
+    -- Fade out logo
+    if IsValid(self.MainPanel) then
+        local start = self.MainPanel.LogoAlphaMult or 1
+        local startTime = RealTime()
+        hook.Add("Think", "GSoulsLogoFadeOut", function()
+            if not IsValid(self.MainPanel) then hook.Remove("Think", "GSoulsLogoFadeOut") return end
+            local frac = math.Clamp((RealTime() - startTime) / 0.3, 0, 1)
+            self.MainPanel.LogoAlphaMult = Lerp(frac, start, 0)
+            if frac >= 1 then hook.Remove("Think", "GSoulsLogoFadeOut") end
+        end)
+    end
+    
+    timer.Simple(0.4, function()
+        if not IsValid(self.MainPanel) then return end
+        
+        self.MainPanel.TitleFadeStart = RealTime()
+        self.MainPanel.TitleAlphaMult = 1
+
+        function self.MainPanel:Paint(w, h)
+            local curTime = RealTime()
+            local alphaFade = math.Clamp((curTime - (self.TitleFadeStart or 0)) / 0.5, 0, 1) * (self.TitleAlphaMult or 1)
+
+            -- Background
+            surface.SetDrawColor(0, 0, 0, 255)
+            surface.DrawRect(0, 0, w, h)
+            
+            -- Embers
+            UpdateEmbers(w, h)
+            for _, p in ipairs(embers) do
+                local pAlpha = p.color.a * alphaFade
+                surface.SetMaterial(glowMat)
+                surface.SetDrawColor(p.color.r, p.color.g, p.color.b, pAlpha * 0.5)
+                local glowSize = p.size * 6
+                surface.DrawTexturedRect(p.x - glowSize/2, p.y - glowSize/2, glowSize, glowSize)
+            end
+            
+            local alpha = alphaFade * 255
+            draw.SimpleText("LOAD CHARACTER", "SoulsLogo", w/2, h * 0.05, Color(200, 200, 200, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+        end
+        
+        local backBtn = CreateDSButton(self.MainPanel, "Back", ScrH() - 80, function()
+            -- Smoothly go back
+            local currentChildren = self.MainPanel:GetChildren()
+            for _, child in pairs(currentChildren) do
+                child:AlphaTo(0, 0.3, 0, function() child:Remove() end)
+            end
+
+            -- Fade out title text
+            self:FadeTitle(0, 0.3)
+
+            timer.Simple(0.4, function()
+                if IsValid(self.MainPanel) then
+                    GSouls.MenuState = "MAIN"
+                    
+                    -- Fade logo back in
+                    self:FadeLogo(1, 0.3)
+
+                    GSouls:SetupMainBackground(self.MainPanel)
+                    GSouls:SetupMainButtons()
+                end
+            end)
+        end)
+        backBtn:SetPos(ScrW() / 2 - 200, ScrH() - 80)
+        backBtn:SetAlpha(0)
+        backBtn:AlphaTo(255, 0.5, 0.1)
+        
+        -- Show details of the saved character
+        if self.CharacterData then
+            self:ShowLoadDetails(self.CharacterData)
+        end
+    end)
+end
+
+function GSouls:ShowLoadDetails(charData)
+    local class = self:GetClass(charData.classID)
+    if not class then return end
+
+    local scrW, scrH = ScrW(), ScrH()
+    
+    self.DetailsArea = vgui.Create("DPanel", self.MainPanel)
+    self.DetailsArea:SetSize(scrW, scrH)
+    self.DetailsArea:SetAlpha(0)
+    self.DetailsArea:AlphaTo(255, 0.4, 0)
+    self.DetailsArea:SetZPos(-1) -- Behind buttons
+    
+    function self.DetailsArea:Paint(w, h)
+        surface.SetDrawColor(0, 0, 0, 0)
+        surface.DrawRect(0, 0, w, h)
+    end
+    
+    -- 3D Model View (Left Side)
+    local mdlPanel = vgui.Create("DModelPanel", self.DetailsArea)
+    mdlPanel:SetSize(scrW * 0.45, scrH * 0.85)
+    mdlPanel:SetPos(scrW * 0.02, scrH * 0.1)
+    mdlPanel:SetModel(class.Model)
+    mdlPanel:SetFOV(35)
+    mdlPanel:SetCamPos(Vector(140, 8, 38))
+    mdlPanel:SetLookAt(Vector(0, 8, 34))
+    
+    mdlPanel:SetDirectionalLight(BOX_TOP, Color(255, 255, 255))
+    mdlPanel:SetDirectionalLight(BOX_FRONT, Color(255, 220, 150))
+    mdlPanel:SetAmbientLight(Color(80, 80, 80))
+    
+    function mdlPanel:LayoutEntity(ent)
+        ent:SetSequence(ent:LookupSequence("idle") or 0)
+        self:RunAnimation()
+    end
+    
+    -- Stats Panel (Right Side)
+    local statsPanel = vgui.Create("DPanel", self.DetailsArea)
+    statsPanel:SetSize(450, 620)
+    statsPanel:SetPos(scrW * 0.7, scrH * 0.2)
+    
+    function statsPanel:Paint(w, h)
+        local alpha = self:GetParent():GetAlpha()
+        local padding = 50
+        
+        surface.SetDrawColor(10, 10, 10, 220 * (alpha / 255))
+        surface.DrawRect(0, 0, w, h)
+        
+        surface.SetDrawColor(50, 50, 50, 255 * (alpha / 255))
+        surface.DrawOutlinedRect(0, 0, w, h, 2)
+        
+        -- Corner highlights
+        surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
+        surface.DrawRect(0, 0, 15, 2)
+        surface.DrawRect(0, 0, 2, 15)
+        surface.DrawRect(w - 15, 0, 15, 2)
+        surface.DrawRect(w - 2, 0, 2, 15)
+        surface.DrawRect(0, h - 2, 15, 2)
+        surface.DrawRect(0, h - 15, 2, 15)
+        surface.DrawRect(w - 15, h - 2, 15, 2)
+        surface.DrawRect(w - 2, h - 15, 2, 15)
+        
+        local currentY = 30
+        draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))
+        
+        currentY = currentY + 45
+        -- Level and XP
+        draw.SimpleText("LEVEL", "SoulsStats", padding + 15, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(charData.level, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+        
+        currentY = currentY + 25
+        draw.SimpleText("SOULS (XP)", "SoulsStats", padding + 15, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(charData.xp, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+        
+        -- Attributes Header
+        currentY = currentY + 40
+        surface.SetDrawColor(200, 160, 50, 80 * (alpha / 255))
+        surface.DrawRect(padding, currentY, w - (padding * 2), 1)
+        
+        currentY = currentY + 20
+        draw.SimpleText("ATTRIBUTES", "SoulsMenu", padding, currentY, Color(150, 150, 150, alpha))
+        
+        currentY = currentY + 40
+        for stat, val in pairs(class.Stats) do
+            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15, currentY, Color(180, 180, 180, alpha))
+            draw.SimpleText(val, "SoulsStats", w - padding - 15, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+            currentY = currentY + 24
+        end
+        
+        -- Estus
+        currentY = currentY + 30
+        draw.SimpleText("ESTUS FLASKS", "SoulsStats", padding + 15, currentY, Color(100, 200, 255, alpha))
+        draw.SimpleText(charData.estus, "SoulsStats", w - padding - 15, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
+    end
+
+    -- Confirm Button
+    local confirmBtn = CreateDSButton(self.MainPanel, "Journey Forth", scrH - 120, function()
+        self.MainPanel:AlphaTo(0, 0.5, 0, function()
+            self.MainPanel:Remove()
+        end)
+        
+        net.Start("gsouls_load_game")
+        net.SendToServer()
+    end)
+    confirmBtn:SetPos(scrW / 2 - 200, scrH - 120)
+    confirmBtn:SetAlpha(0)
+    confirmBtn:AlphaTo(255, 0.5, 0.05)
+
+    -- Delete Button
+    local deleteBtn = CreateDSButton(self.MainPanel, "Delete Character", scrH - 170, function()
+        GSouls:ShowConfirmation("DELETE CHARACTER?", "This action is permanent and cannot be undone. All progress will be lost.", function()
+            net.Start("gsouls_delete_character")
+            net.SendToServer()
+        end)
+    end)
+    deleteBtn:SetPos(scrW / 2 - 200, scrH - 170)
+    deleteBtn:SetAlpha(0)
+    deleteBtn:AlphaTo(255, 0.5, 0.05)
+    
+    self.DetailsArea.OnRemove = function()
+        if IsValid(confirmBtn) then confirmBtn:Remove() end
+        if IsValid(deleteBtn) then deleteBtn:Remove() end
+    end
 end
 
 function GSouls:OpenHelp()

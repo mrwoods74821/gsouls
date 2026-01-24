@@ -130,7 +130,18 @@ end)
 
 net.Receive("gsouls_open_menu", function()
     local hasCharacter = net.ReadBool()
+    local charData = nil
+    
+    if hasCharacter then
+        charData = {
+            classID = net.ReadString(),
+            level = net.ReadInt(32),
+            xp = net.ReadInt(32),
+            estus = net.ReadInt(32)
+        }
+    end
+    
     if GSouls and GSouls.OpenMainMenu then
-        GSouls:OpenMainMenu(hasCharacter)
+        GSouls:OpenMainMenu(hasCharacter, charData)
     end
 end)
