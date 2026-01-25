@@ -72,6 +72,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Implement the leveling system and attribute scaling.
     - Leveling: To level up your attributes, you must visit a Bonfire.
 - [x] Set up the database/persistence for player progress.
+- [ ] Implement Guild System.
 
 ### Phase 3: Combat & NPCs
 - [x] Implement DrGBase integration for combat mechanics.
@@ -85,18 +86,14 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Create the shop for purchasing new characters.
 - [ ] Develop the prestige system and Estus Flask upgrades.
 
-### Phase 5: Social & Polish
-- [x] Implement new Chatbox UI.
-    - Features: Global, Local, Guild, and Command channels.
-- [ ] Implement Guild System.
-- [ ] Add more characters, items, and bosses.
-- [ ] Refine the UI/UX.
-- [ ] Balance gameplay and economy.
-
-### Phase 6: Audio & Immersion
+### Phase 5: Audio & Immersion
 - [ ] Implement dynamic music system (Area-based).
 - [ ] Create custom soundscape system (Map-independent).
 - [ ] Add combat and boss music triggers.
+
+### Phase 6: Social & Polish
+- [ ] Refine the UI/UX.
+- [ ] Balance gameplay and economy.
 
 ---
 

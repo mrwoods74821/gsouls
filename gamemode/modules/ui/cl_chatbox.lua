@@ -214,7 +214,6 @@ function GSouls.Chat:CreateUI()
             return true 
         elseif code == KEY_ESCAPE then
             self:Close()
-            gui.HideGameUI()
             return true
         end
     end
@@ -333,9 +332,10 @@ function GSouls.Chat:Open()
 end
 
 function GSouls.Chat:Close()
-    if not IsValid(self.Frame) then return end
+    if not IsValid(self.Frame) or not self.Visible then return end
     
     self.Visible = false
+    self.LastClosedTime = RealTime()
     self.Frame:Stop()
     self.Frame:AlphaTo(0, 0.15, 0, function()
         if IsValid(self.Frame) and not self.Visible then

@@ -1,6 +1,7 @@
 -- Player-specific server logic
 
 util.AddNetworkString("gsouls_open_menu")
+util.AddNetworkString("gsouls_request_menu")
 util.AddNetworkString("gsouls_select_class")
 util.AddNetworkString("gsouls_load_game")
 util.AddNetworkString("gsouls_delete_character")
@@ -208,6 +209,22 @@ net.Receive("gsouls_delete_character", function(len, ply)
     -- Notify client to refresh menu
     net.Start("gsouls_open_menu")
         net.WriteBool(false) -- hasCharacter = false
+    net.Send(ply)
+end)
+
+net.Receive("gsouls_request_menu", function(len, ply)
+    local classID = ply:GetPData("GSoulsClass")
+    local hasCharacter = classID != nil
+    
+    net.Start("gsouls_open_menu")
+        net.WriteBool(hasCharacter)
+        if hasCharacter then
+            net.WriteString(classID)
+            net.WriteInt(tonumber(ply:GetPData("GSoulsLevel", 1)), 32)
+            net.WriteInt(tonumber(ply:GetPData("GSoulsXP", 0)), 32)
+            net.WriteInt(tonumber(ply:GetPData("GSoulsSouls", 0)), 32)
+            net.WriteInt(tonumber(ply:GetPData("GSoulsEstus", 1)), 32)
+        end
     net.Send(ply)
 end)
 

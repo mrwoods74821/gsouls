@@ -40,6 +40,7 @@ local titleMat = Material("gsouls/gsouls-title.png", "smooth")
 local btnMat = Material("gsouls/gsouls-button.png", "smooth")
 local glowMat = Material("sprites/glow04_noz") -- Standard GMod glow sprite
 local menuMusic
+local allowGModMenu = false
 
 -- Realistic Ember Effect
 local embers = {}
@@ -285,6 +286,7 @@ function GSouls:OpenMainMenu(hasCharacter, charData)
     self.MainPanel:SetSize(scrW, scrH)
     self.MainPanel:MakePopup()
     self.MainPanel:RequestFocus()
+    self.MainPanel.OpenedTime = CurTime()
     
     self.MenuState = "INITIAL"
     self.FadeStartTime = RealTime()
@@ -348,12 +350,27 @@ function GSouls:SetupMainButtons()
     
     local buttons = {}
     
-    -- Only add Load Game if the player has a character
-    if self.HasCharacter then
+    -- Check if the player is currently in-game (has a class assigned)
+    local isPlaying = LocalPlayer():GetNWString("GSoulsClass", "") ~= ""
+    
+    if isPlaying then
+        -- While playing, show Continue instead of Load/New Game
+        table.insert(buttons, { "Continue", function() 
+            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+            self.MainPanel:AlphaTo(0, 0.2, 0, function()
+                if IsValid(self.MainPanel) then
+                    self.MainPanel:Remove()
+                end
+            end)
+        end })
+    elseif self.HasCharacter then
+        -- On initial join with a save, show Load Game
         table.insert(buttons, { "Load Game", function() self:OpenLoadGame() end })
     else
+        -- On initial join without a save, show New Game
         table.insert(buttons, { "New Game", function() self:OpenNewGame() end })
     end
+
     table.insert(buttons, { "System", function() self:OpenSystem() end })
     table.insert(buttons, { "Help", function() self:OpenHelp() end })
     table.insert(buttons, { "Disconnect", function() RunConsoleCommand("disconnect") end })
@@ -964,6 +981,7 @@ function GSouls:OpenSystem()
             }},
             { cat = "SYSTEM", items = {
                 { name = "Garry's Mod Settings", type = "button", btnText = "OPEN OPTIONS", callback = function() 
+                    allowGModMenu = true
                     gui.ActivateGameUI()
                     RunConsoleCommand("gamemenucommand", "OpenOptionsDialog")
                 end },
@@ -1405,3 +1423,46 @@ end
 concommand.Add("gsouls_menu", function()
     GSouls:OpenMainMenu()
 end)
+
+-- 1. Override Escape Menu
+-- We use PreRender to aggressively block the GMod menu and handle our logic
+local lastMenuRequest = 0
+hook.Add("PreRender", "GSouls_MenuOverride", function()
+    if gui.IsGameUIVisible() then
+        if allowGModMenu then
+            -- Temporarily allow the menu for the Settings dialog
+            timer.Create("GSoulsResetGModMenu", 0.5, 1, function() allowGModMenu = false end)
+            return
+        end
+
+        -- Hide default GMod menu immediately to prevent flashes
+        gui.HideGameUI()
+        
+        -- Debounce logic: prevent processing multiple times per frame or in rapid succession
+        if RealTime() < lastMenuRequest + 0.2 then return end
+        lastMenuRequest = RealTime()
+
+        -- 1. Priority: Close the chatbox if it's open
+        -- We check the logical flag AND a small grace period after closing
+        local wasChatJustClosed = GSouls.Chat and GSouls.Chat.LastClosedTime and GSouls.Chat.LastClosedTime > RealTime() - 0.1
+        
+        if GSouls.Chat and (GSouls.Chat.Visible or wasChatJustClosed) then
+            if GSouls.Chat.Visible then
+                GSouls.Chat:Close()
+            end
+            return
+        end
+
+        -- 2. Priority: If our main menu is already open, just block the default menu
+        if IsValid(GSouls.MainPanel) then
+            return
+        end
+
+        -- 3. Priority: Open our custom main menu
+        net.Start("gsouls_request_menu")
+        net.SendToServer()
+    end
+end)
+
+-- Remove the old PlayerBindPress hook as PreRender is more reliable for blocking
+hook.Remove("PlayerBindPress", "GSouls_MenuOverride")
