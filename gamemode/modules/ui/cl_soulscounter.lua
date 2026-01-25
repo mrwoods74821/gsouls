@@ -1,4 +1,5 @@
 -- Souls Counter UI
+GSouls = GSouls or {}
 local soulMat = Material("gsouls/gsouls-soul.png", "mips smooth")
 
 surface.CreateFont("SoulsSouls", {
@@ -22,6 +23,7 @@ local lastGainTime = 0
 local gainAnimStartTime = 0
 local isAnimatingGain = false
 local isAnimatingLoss = false
+local menuAlpha = 0
 
 -- Animation Settings
 local GAIN_HOLD_TIME = 0.8
@@ -97,6 +99,10 @@ hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
 
     local curTime = CurTime()
     
+    local isMenuOpen = IsValid(GSouls.BonfirePanel) or IsValid(GSouls.LevelUpPanel)
+    local targetMenuAlpha = isMenuOpen and 255 or 0
+    menuAlpha = math.Approach(menuAlpha, targetMenuAlpha, RealFrameTime() * 800) -- Smooth fade in/out
+
     -- Loss Animation
     if isAnimatingLoss then
         if displayedSouls > 0 then
@@ -112,13 +118,15 @@ hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
     local fadeTime = 1
     local fadeOutDelay = 8
     
-    -- Overall HUD Fade Logic
-    local alpha = 0
+    -- HUD Fade Logic (Max of gain fade and menu fade)
+    local gainAlpha = 0
     if elapsedSinceGain < fadeOutDelay then
-        alpha = 255
+        gainAlpha = 255
     elseif elapsedSinceGain < (fadeOutDelay + fadeTime) then
-        alpha = 255 * (1 - (elapsedSinceGain - fadeOutDelay) / fadeTime)
+        gainAlpha = 255 * (1 - (elapsedSinceGain - fadeOutDelay) / fadeTime)
     end
+    
+    local alpha = math.max(menuAlpha, gainAlpha)
     
     if alpha <= 0 and not isAnimatingLoss then 
         soulsGain = 0

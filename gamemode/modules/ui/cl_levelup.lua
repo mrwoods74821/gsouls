@@ -2,8 +2,8 @@ GSouls = GSouls or {}
 
 local btnMat = Material("gsouls/gsouls-button.png", "smooth")
 
-local function CreateAttributeRow(parent, name, val, y)
-    local row = vgui.Create("DPanel", parent)
+local function CreateAttributeRow(parent, name, getVal, y, onClick)
+    local row = vgui.Create("DButton", parent)
     local scrH = ScrH()
     local scale = scrH / 1080
     local rowW = parent:GetWide()
@@ -11,15 +11,16 @@ local function CreateAttributeRow(parent, name, val, y)
     
     row:SetSize(rowW, rowH)
     row:SetPos(0, y)
+    row:SetText("")
     
     local color_normal = Color(180, 180, 180, 255)
     local color_hover = Color(230, 180, 60, 255)
+    local color_pending = Color(100, 200, 255, 255) -- Blue for preview
     local color_bg_hover = Color(235, 120, 30, 40)
     local color_border_hover = Color(235, 120, 30, 100)
     
     function row:Paint(w, h)
         local hovered = self:IsHovered()
-        local text_color = hovered and color_hover or color_normal
         local parentPanel = self:GetParent()
         if not IsValid(parentPanel) then return end
         local topPanel = parentPanel:GetParent()
@@ -27,7 +28,7 @@ local function CreateAttributeRow(parent, name, val, y)
         
         local alpha = topPanel:GetAlpha() / 255
         
-        if hovered then
+        if hovered and onClick then
             surface.SetDrawColor(color_bg_hover.r, color_bg_hover.g, color_bg_hover.b, color_bg_hover.a * alpha)
             surface.DrawRect(0, 0, w, h)
             
@@ -35,12 +36,24 @@ local function CreateAttributeRow(parent, name, val, y)
             surface.DrawRect(0, 0, 4 * scale, h)
         end
         
+        local currentVal, isChanged = getVal()
+        local text_color = (hovered and onClick) and color_hover or (isChanged and color_pending or color_normal)
+        
         draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, Color(text_color.r, text_color.g, text_color.b, text_color.a * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(val, "SoulsStats", w - 35 * scale, h / 2, Color(text_color.r, text_color.g, text_color.b, text_color.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(currentVal, "SoulsStats", w - 35 * scale, h / 2, Color(text_color.r, text_color.g, text_color.b, text_color.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
     end
     
     function row:OnCursorEntered()
-        LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
+        if onClick then
+            LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
+        end
+    end
+
+    if onClick then
+        function row:DoClick()
+            onClick()
+            LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        end
     end
     
     return row
@@ -95,6 +108,25 @@ function GSouls:OpenLevelUpMenu()
     local scrW, scrH = ScrW(), ScrH()
     local scale = scrH / 1080
     
+    local classID = LocalPlayer():GetNWString("GSoulsClass", "")
+    local classData = GSouls:GetClass(classID)
+
+    -- Original Stats
+    local origLevel = LocalPlayer():GetNWInt("GSoulsLevel", 1)
+    local origXP = LocalPlayer():GetNWInt("GSoulsXP", 0)
+    local origAttrPoints = LocalPlayer():GetNWInt("GSoulsAttributePoints", 0)
+    local origAttrs = {}
+    for _, attr in ipairs(GSouls.Attributes) do
+        local default = (classData and classData.Stats and classData.Stats[attr]) or 10
+        origAttrs[attr] = LocalPlayer():GetNWInt("GSoulsAttr_" .. attr, default)
+    end
+
+    -- Pending Stats
+    local pendingLevel = origLevel
+    local pendingXP = origXP
+    local pendingAttrPoints = origAttrPoints
+    local pendingAttrs = table.Copy(origAttrs)
+
     self.LevelUpPanel = vgui.Create("DPanel")
     self.LevelUpPanel:SetSize(scrW, scrH)
     self.LevelUpPanel:SetAlpha(0)
@@ -127,24 +159,60 @@ function GSouls:OpenLevelUpMenu()
         local alpha = self:GetParent():GetAlpha() / 255
         draw.SimpleText(LocalPlayer():Nick():upper(), "SoulsStats", w / 2, 22 * scale, Color(150, 150, 150, 200 * alpha), TEXT_ALIGN_CENTER)
         surface.SetDrawColor(200, 160, 50, 60 * alpha)
-        surface.DrawRect(w * 0.1, 48 * scale, w * 0.8, 1) -- Moved line down from 45 to 48
+        surface.DrawRect(w * 0.1, 48 * scale, w * 0.8, 1)
     end
 
     local p1Y = 60 * scale
     local p1Spacing = 38 * scale
     
     -- Level info
-    CreateAttributeRow(panel1, "Level", LocalPlayer():GetNWInt("GSoulsLevel", 1), p1Y)
+    CreateAttributeRow(panel1, "Level", function() 
+        return pendingLevel, pendingLevel != origLevel 
+    end, p1Y)
     p1Y = p1Y + p1Spacing
-    CreateAttributeRow(panel1, "Souls", string.Comma(LocalPlayer():GetNWInt("GSoulsSouls", 0)), p1Y)
+    
+    CreateAttributeRow(panel1, "Souls", function() 
+        return string.Comma(LocalPlayer():GetNWInt("GSoulsSouls", 0)), false 
+    end, p1Y)
     p1Y = p1Y + p1Spacing
-    CreateAttributeRow(panel1, "Req. Souls", "0", p1Y)
+    
+    CreateAttributeRow(panel1, "Experience (XP)", function() 
+        return string.Comma(pendingXP), pendingXP != origXP 
+    end, p1Y)
+    p1Y = p1Y + p1Spacing
+    
+    CreateAttributeRow(panel1, "Next Level at", function() 
+        local cost = GSouls:GetRequiredXP(pendingLevel)
+        return string.Comma(cost) .. " XP", pendingLevel != origLevel
+    end, p1Y, function()
+        local cost = GSouls:GetRequiredXP(pendingLevel)
+        if pendingXP >= cost then
+            pendingXP = pendingXP - cost
+            pendingLevel = pendingLevel + 1
+            pendingAttrPoints = pendingAttrPoints + 1
+        else
+            LocalPlayer():ChatPrint("Not enough XP!")
+        end
+    end)
+    p1Y = p1Y + p1Spacing
+    
+    CreateAttributeRow(panel1, "Attribute Points", function() 
+        return pendingAttrPoints, pendingAttrPoints != origAttrPoints 
+    end, p1Y)
     
     p1Y = p1Y + p1Spacing + 10 * scale
     
     for _, attr in ipairs(GSouls.Attributes) do
-        local val = LocalPlayer():GetNWInt("GSoulsAttr_" .. attr, 10)
-        CreateAttributeRow(panel1, attr, val, p1Y)
+        CreateAttributeRow(panel1, attr, function() 
+            return pendingAttrs[attr], pendingAttrs[attr] != origAttrs[attr] 
+        end, p1Y, function()
+            if pendingAttrPoints > 0 then
+                pendingAttrPoints = pendingAttrPoints - 1
+                pendingAttrs[attr] = pendingAttrs[attr] + 1
+            else
+                LocalPlayer():ChatPrint("No attribute points available!")
+            end
+        end)
         p1Y = p1Y + p1Spacing
     end
 
@@ -169,15 +237,57 @@ function GSouls:OpenLevelUpMenu()
         LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
     end
     function acceptBtn:DoClick()
+        if pendingLevel == origLevel and pendingAttrPoints == origAttrPoints then
+            GSouls:CloseLevelUpMenu()
+            return
+        end
+
+        net.Start("gsouls_apply_levelup")
+            net.WriteInt(pendingLevel, 32)
+            net.WriteInt(pendingXP, 32)
+            net.WriteInt(pendingAttrPoints, 32)
+            for _, attr in ipairs(GSouls.Attributes) do
+                net.WriteInt(pendingAttrs[attr], 32)
+            end
+        net.SendToServer()
+
         LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
         GSouls:CloseLevelUpMenu()
+    end
+
+    -- Reset Button
+    local resetBtn = vgui.Create("DButton", panel1)
+    resetBtn:SetText("")
+    resetBtn:SetSize(panel1W * 0.6, 45 * scale)
+    resetBtn:SetPos(panel1W * 0.2, mainH - 120 * scale)
+    
+    function resetBtn:Paint(w, h)
+        local hovered = self:IsHovered()
+        local alpha = self:GetParent():GetParent():GetAlpha() / 255
+        local text_color = hovered and Color(230, 180, 60, 255 * alpha) or Color(180, 180, 180, 255 * alpha)
+        if hovered then
+            surface.SetMaterial(btnMat)
+            surface.SetDrawColor(235, 120, 30, 80 * alpha)
+            surface.DrawTexturedRect(0, 0, w, h)
+        end
+        draw.SimpleText("RESET", "SoulsMenu", w/2, h/2, text_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+    function resetBtn:OnCursorEntered()
+        LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
+    end
+    function resetBtn:DoClick()
+        pendingLevel = origLevel
+        pendingXP = origXP
+        pendingAttrPoints = origAttrPoints
+        pendingAttrs = table.Copy(origAttrs)
+        LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
     end
 
     -- Panel 2: Primary Stats
     local panel2W = mainW * 0.32
     local panel2 = CreateStoneFrame(self.LevelUpPanel, panel2W, mainH, mainX + panel1W + (mainW * 0.02), mainY)
     
-    local function CreateStatRow(parent, name, val, y)
+    local function CreateStatRow(parent, name, getVal, y)
         local row = vgui.Create("DPanel", parent)
         row:SetSize(parent:GetWide(), 35 * scale)
         row:SetPos(0, y)
@@ -186,9 +296,12 @@ function GSouls:OpenLevelUpMenu()
             if not IsValid(topPanel) then return end
             local alpha = topPanel:GetAlpha() / 255
             
-            draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, Color(180, 180, 180, 255 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            -- Current Value (Right Aligned)
-            draw.SimpleText(val, "SoulsStats", w - 35 * scale, h / 2, Color(220, 220, 220, 255 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            local val, isChanged = getVal()
+            local text_color = isChanged and Color(100, 200, 255, 255 * alpha) or Color(180, 180, 180, 255 * alpha)
+            local val_color = isChanged and Color(100, 200, 255, 255 * alpha) or Color(220, 220, 220, 255 * alpha)
+
+            draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, text_color, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(val, "SoulsStats", w - 35 * scale, h / 2, val_color, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
         end
         return row
     end
@@ -196,37 +309,47 @@ function GSouls:OpenLevelUpMenu()
     local p2Y = 40 * scale
     local p2Spacing = 35 * scale
     
-    local stats = GSouls:GetPlayerStats(LocalPlayer())
+    local npcClass = LocalPlayer():GetNWString("GSoulsClassNPC", "")
 
-    local stats1 = {
-        { "HP", stats.HP },
-        { "Stamina", stats.Stamina },
-        { "Equip Load", stats.EquipLoad },
-        { "R Weapon 1", stats.RWeapon1 },
-        { "R Weapon 2", 0 },
-        { "L Weapon 1", stats.LWeapon1 },
-        { "L Weapon 2", 0 }
+    local function GetPendingStats()
+        return GSouls:GetDerivedStats(pendingAttrs, npcClass)
+    end
+    local function GetOrigStats()
+        return GSouls:GetDerivedStats(origAttrs, npcClass)
+    end
+
+    local statsList = {
+        { "HP", "HP" },
+        { "Stamina", "Stamina" },
+        { "Equip Load", "EquipLoad" },
+        { "R Weapon 1", "RWeapon1" },
+        { "L Weapon 1", "LWeapon1" }
     }
     
-    for _, stat in ipairs(stats1) do
-        CreateStatRow(panel2, stat[1], stat[2], p2Y)
+    for _, s in ipairs(statsList) do
+        CreateStatRow(panel2, s[1], function()
+            local cur = GetPendingStats()[s[2]]
+            local orig = GetOrigStats()[s[2]]
+            return cur, cur != orig
+        end, p2Y)
         p2Y = p2Y + p2Spacing
     end
     
     p2Y = p2Y + 20 * scale
     
     local defenses = {
-        { "Physical Def.", stats.PhysicalDef },
-        { "VS Strike", stats.PhysicalDef }, -- Simplified for now
-        { "VS Slash", stats.PhysicalDef },
-        { "VS Thrust", stats.PhysicalDef },
-        { "Magic DEF", stats.MagicDef },
-        { "Flame DEF", stats.FlameDef },
-        { "Lightning DEF", stats.LightningDef }
+        { "Physical Def.", "PhysicalDef" },
+        { "Magic DEF", "MagicDef" },
+        { "Flame DEF", "FlameDef" },
+        { "Lightning DEF", "LightningDef" }
     }
     
     for _, def in ipairs(defenses) do
-        CreateStatRow(panel2, def[1], def[2], p2Y)
+        CreateStatRow(panel2, def[1], function()
+            local cur = GetPendingStats()[def[2]]
+            local orig = GetOrigStats()[def[2]]
+            return cur, cur != orig
+        end, p2Y)
         p2Y = p2Y + p2Spacing
     end
 
@@ -236,16 +359,18 @@ function GSouls:OpenLevelUpMenu()
     
     local p3Y = 40 * scale
     local secondary = {
-        { "Poise", 0 },
-        { "Bleed Resist", stats.BleedResist },
-        { "Poison Resist", stats.PoisonResist },
-        { "Curse Resist", stats.CurseResist },
-        { "Item Discovery", 100 },
-        { "Attunement Slots", stats.AttunementSlots }
+        { "Bleed Resist", "BleedResist" },
+        { "Poison Resist", "PoisonResist" },
+        { "Curse Resist", "CurseResist" },
+        { "Attunement Slots", "AttunementSlots" }
     }
     
     for _, sec in ipairs(secondary) do
-        CreateStatRow(panel3, sec[1], sec[2], p3Y)
+        CreateStatRow(panel3, sec[1], function()
+            local cur = GetPendingStats()[sec[2]]
+            local orig = GetOrigStats()[sec[2]]
+            return cur, cur != orig
+        end, p3Y)
         p3Y = p3Y + p2Spacing
     end
 end

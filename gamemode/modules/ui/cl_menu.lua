@@ -431,7 +431,14 @@ function GSouls:OpenNewGame()
             draw.SimpleText("SELECT CHARACTER", "SoulsLogo", w/2, h * 0.05, Color(200, 200, 200, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
         end
         
-        local classes = self:GetAllClasses()
+        local all_classes = self:GetAllClasses()
+        local classes = {}
+        for _, class in ipairs(all_classes) do
+            if class.Price == 0 then
+                table.insert(classes, class)
+            end
+        end
+
         local scale = ScrH() / 1080
         local startY = ScrH() * 0.35
         local spacing = 45 * scale
@@ -654,8 +661,12 @@ function GSouls:ShowLoadDetails(charData)
         draw.SimpleText(stats.HP, "SoulsStats", w - padding - 15 * scale, currentY, Color(255, 100, 100, alpha), TEXT_ALIGN_RIGHT)
 
         currentY = currentY + 25 * scale
-        draw.SimpleText("SOULS (XP)", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
-        draw.SimpleText(string.Comma(charData.xp), "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+        draw.SimpleText("SOULS", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(string.Comma(charData.souls), "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+
+        currentY = currentY + 25 * scale
+        draw.SimpleText("EXPERIENCE (XP)", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(string.Comma(charData.xp), "SoulsStats", w - padding - 15 * scale, currentY, Color(100, 200, 255, alpha), TEXT_ALIGN_RIGHT)
         
         -- Attributes Header
         currentY = currentY + 40 * scale
@@ -805,7 +816,7 @@ function GSouls:OpenHelp()
         local guide = {
             { "CONTROLS", "Mastering your character's movement is vital for survival:\n• M1: Attack\n• M2: Shield / Parry\n• R: Use Estus Flask\n• E: Kick / Push Attack\n• F: Interact\n• CTRL / SPACEBAR: Roll & Jump\n• ALT: Alt Walk" },
             { "THE JOURNEY BEGINS", "Welcome to GSouls. Your adventure starts with choosing a Character Class. This is a foundational choice - each class starts with unique Attributes (Stats) and Starting Equipment. Choose a class that matches your preferred playstyle, whether it's the high-vitality Knight or the versatile Warrior. Note: This choice is permanent for your current character slot until you Prestige or delete them." },
-            { "SOULS: CURRENCY & EXPERIENCE", "Souls are the lifeblood of GSouls. You earn them by defeating enemies and bosses. They function as both your gold and your XP. You will need Souls to buy items from merchants and, most importantly, to level up your Attributes. If you die, you risk losing your current Soul count - spend them wisely." },
+            { "SOULS & EXPERIENCE (XP)", "Souls are the primary currency of GSouls, earned by defeating enemies. They are used to purchase items and equipment from merchants. Experience (XP) is a separate resource earned through combat and exploration, used specifically for leveling up your Attributes at a Bonfire. While you risk losing your current Soul count upon death, your earned XP is permanent." },
             { "THE BONFIRE: YOUR SANCTUARY", "Bonfires are rare safe havens scattered throughout the world. Resting at a Bonfire will fully restore your Health, Stamina, and Estus Flasks. While resting at a Bonfire, you are completely shielded from all damage. Unlike other lands, resting here will NOT cause defeated enemies to respawn. You must visit a Bonfire to access the Leveling Menu and increase your stats." },
             { "ATTRIBUTES & LEVELING", "There are several key attributes you can increase: \n• VITALITY: Increases your maximum Health.\n• ENDURANCE: Increases your maximum Stamina and equipment load.\n• STRENGTH & DEXTERITY: Required for using heavy or fast weapons and increases their damage.\n• ATTUNEMENT, INTELLIGENCE, & FAITH: Necessary for those who seek to master magic, miracles, and sorceries.\n• RESISTANCE: Increases your defense and resistance to status effects." },
             { "MASTERING COMBAT", "Combat is slow, tactical, and punishing. Button-mashing will lead to a swift death. \n• STAMINA: Every action (attacking, blocking, rolling) consumes Stamina. If it runs out, you are vulnerable.\n• DODGE ROLL: Your primary defensive tool. Rolling provides 'i-frames' (invincibility frames) where you cannot be hit.\n• PARRYING: Time your block perfectly against an enemy attack to stagger them, opening them up for a devastating 'Riposte' (critical hit). Note: Not all enemies can be parried, and each enemy reacts differently to your actions.\n• ATTACK COMBINATIONS: Master your weapon's flow. Sprinting while attacking triggers a unique 'Running Attack' with distinct range and speed. Additionally, holding M1 allows you to attack nonstop; while these continuous strikes deal slightly less damage, every second attack in the chain features a wider spread and longer range." },

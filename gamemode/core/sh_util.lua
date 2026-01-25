@@ -12,6 +12,24 @@ GSouls.Attributes = {
     "Faith"
 }
 
+-- Leveling Logic
+function GSouls:GetRequiredXP(level)
+    if level < 1 then level = 1 end
+    -- Cost doubles every level
+    return 500 * (2 ^ (level - 1))
+end
+
+-- XP Reward Values
+GSouls.XPRewards = {
+    Lesser = { min = 20, max = 100 },
+    Greater = { min = 250, max = 750 },
+    MiniBoss = { min = 1500, max = 3000 },
+    Boss = { min = 10000, max = 25000 },
+    Player = 500, -- Base reward + victim level multiplier
+    Bonfire = 50,
+    RetrieveSouls = 500
+}
+
 -- Helper for text wrapping (pixel-based)
 function GSouls:WrapText(text, font, maxWidth)
     surface.SetFont(font)

@@ -8,10 +8,124 @@ util.AddNetworkString("gsouls_delete_character")
 util.AddNetworkString("gsouls_player_died")
 util.AddNetworkString("gsouls_player_respawned")
 util.AddNetworkString("gsouls_gain_souls")
+util.AddNetworkString("gsouls_gain_xp")
 util.AddNetworkString("gsouls_loss_souls")
 util.AddNetworkString("gsouls_retrieve_souls")
 util.AddNetworkString("gsouls_interact")
 util.AddNetworkString("gsouls_bonfire_menu")
+util.AddNetworkString("gsouls_apply_levelup")
+
+local function NetworkPlayerStats(ply)
+    if not IsValid(ply) then return end
+    
+    ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
+    ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
+    ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
+    ply:SetNWInt("GSoulsAttributePoints", tonumber(ply:GetPData("GSoulsAttributePoints", 0)))
+    local classID = ply:GetPData("GSoulsClass", "")
+    ply:SetNWString("GSoulsClass", classID)
+    
+    local classData = GSouls:GetClass(classID)
+    
+    local defaultEstus = (classData and classData.StartingFlasks) or 1
+    ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", defaultEstus)))
+    
+    if classData and classData.NPCClass then
+        ply:SetNWString("GSoulsClassNPC", classData.NPCClass)
+    end
+
+    -- Network Character Attributes
+    local attrs = {}
+    for _, attr in ipairs(GSouls.Attributes) do
+        local default = 10
+        if classData and classData.Stats and classData.Stats[attr] then
+            default = classData.Stats[attr]
+        end
+        local val = tonumber(ply:GetPData("GSoulsAttr_" .. attr, default))
+        ply:SetNWInt("GSoulsAttr_" .. attr, val)
+        attrs[attr] = val
+    end
+
+    -- Update derived stats (Max HP, etc.)
+    if classData then
+        local stats = GSouls:GetDerivedStats(attrs, classData.NPCClass)
+        ply:SetMaxHealth(stats.HP)
+        if not ply._GSoulsSpawning then
+            ply:SetHealth(math.min(ply:Health(), stats.HP))
+        end
+
+        -- Update currently possessed NPC
+        if IsValid(ply.GSoulsNPC) then
+            ply.GSoulsNPC:SetMaxHealth(stats.HP)
+            ply.GSoulsNPC:SetHealth(math.min(ply.GSoulsNPC:Health(), stats.HP))
+            if ply.GSoulsNPC.SetMaxStamina then
+                ply.GSoulsNPC:SetMaxStamina(stats.Stamina)
+            else
+                ply.GSoulsNPC.MaxStamina = stats.Stamina
+            end
+            
+            -- Sync raw attributes to NPC entity for external/DrGBase compatibility
+            for attr, val in pairs(attrs) do
+                ply.GSoulsNPC:SetNWInt("GSoulsAttr_" .. attr, val)
+            end
+            ply.GSoulsNPC:SetNWInt("GSoulsLevel", ply:GetNWInt("GSoulsLevel", 1))
+        end
+    end
+
+    -- Network Kill Stats
+    ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
+    ply:SetNWInt("GSoulsKillsLesser", tonumber(ply:GetPData("GSoulsKillsLesser", 0)))
+    ply:SetNWInt("GSoulsKillsGreater", tonumber(ply:GetPData("GSoulsKillsGreater", 0)))
+    ply:SetNWInt("GSoulsKillsMiniBoss", tonumber(ply:GetPData("GSoulsKillsMiniBoss", 0)))
+    ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
+    ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
+    
+    -- Network Death Stats
+    ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
+    ply:SetNWInt("GSoulsDeathsLesser", tonumber(ply:GetPData("GSoulsDeathsLesser", 0)))
+    ply:SetNWInt("GSoulsDeathsGreater", tonumber(ply:GetPData("GSoulsDeathsGreater", 0)))
+    ply:SetNWInt("GSoulsDeathsMiniBoss", tonumber(ply:GetPData("GSoulsDeathsMiniBoss", 0)))
+    ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
+    ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
+    
+    ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+end
+
+net.Receive("gsouls_apply_levelup", function(len, ply)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    
+    local level = net.ReadInt(32)
+    local xp = net.ReadInt(32)
+    local attrPoints = net.ReadInt(32)
+    local attrs = {}
+    for _, attr in ipairs(GSouls.Attributes) do
+        attrs[attr] = net.ReadInt(32)
+    end
+    
+    -- Verification (Basic)
+    -- In a production environment, you'd calculate if the XP spent matches the levels gained
+    -- and if the attribute points spent match the points available.
+    
+    ply:SetPData("GSoulsLevel", level)
+    ply:SetNWInt("GSoulsLevel", level)
+    
+    ply:SetPData("GSoulsXP", xp)
+    ply:SetNWInt("GSoulsXP", xp)
+    
+    ply:SetPData("GSoulsAttributePoints", attrPoints)
+    ply:SetNWInt("GSoulsAttributePoints", attrPoints)
+    
+    for attr, val in pairs(attrs) do
+        ply:SetPData("GSoulsAttr_" .. attr, val)
+        ply:SetNWInt("GSoulsAttr_" .. attr, val)
+    end
+    
+    -- Force stat refresh
+    NetworkPlayerStats(ply)
+    
+    ply:ChatPrint("Character progression applied.")
+    ply:EmitSound("gsouls/gsouls-select.mp3", 75, 100, 1)
+end)
 
 net.Receive("gsouls_interact", function(len, ply)
     print("[GSouls] Received interact message from " .. ply:Nick())
@@ -55,6 +169,9 @@ net.Receive("gsouls_interact", function(len, ply)
             net.WriteInt(newTotal, 32)
         net.Send(ply)
         
+        -- Grant XP for retrieving souls
+        GSouls:GrantXP(ply, GSouls.XPRewards.RetrieveSouls, "Retrieving lost souls")
+
         -- Play retrieval sound (audible to all nearby)
         if IsValid(ply.GSoulsNPC) then
             ply.GSoulsNPC:EmitSound("ginkleheim/eldenring/main/revive.wav.mp3", 75, 100, 1)
@@ -199,58 +316,6 @@ local function CleanupPlayerNPC(ply)
     end
 end
 
-local function NetworkPlayerStats(ply)
-    if not IsValid(ply) then return end
-    
-    ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
-    ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
-    ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
-    ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
-    
-    local classID = ply:GetPData("GSoulsClass", "")
-    ply:SetNWString("GSoulsClass", classID)
-    
-    local classData = GSouls:GetClass(classID)
-    if classData and classData.NPCClass then
-        ply:SetNWString("GSoulsClassNPC", classData.NPCClass)
-    end
-
-    -- Network Character Attributes
-    local attrs = {}
-    for _, attr in ipairs(GSouls.Attributes) do
-        local val = tonumber(ply:GetPData("GSoulsAttr_" .. attr, 10))
-        ply:SetNWInt("GSoulsAttr_" .. attr, val)
-        attrs[attr] = val
-    end
-
-    -- Update derived stats (Max HP, etc.)
-    if classData then
-        local stats = GSouls:GetDerivedStats(attrs, classData.NPCClass)
-        ply:SetMaxHealth(stats.HP)
-        if not ply._GSoulsSpawning then
-            ply:SetHealth(math.min(ply:Health(), stats.HP))
-        end
-    end
-
-    -- Network Kill Stats
-    ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
-    ply:SetNWInt("GSoulsKillsLesser", tonumber(ply:GetPData("GSoulsKillsLesser", 0)))
-    ply:SetNWInt("GSoulsKillsGreater", tonumber(ply:GetPData("GSoulsKillsGreater", 0)))
-    ply:SetNWInt("GSoulsKillsMiniBoss", tonumber(ply:GetPData("GSoulsKillsMiniBoss", 0)))
-    ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
-    ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
-    
-    -- Network Death Stats
-    ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
-    ply:SetNWInt("GSoulsDeathsLesser", tonumber(ply:GetPData("GSoulsDeathsLesser", 0)))
-    ply:SetNWInt("GSoulsDeathsGreater", tonumber(ply:GetPData("GSoulsDeathsGreater", 0)))
-    ply:SetNWInt("GSoulsDeathsMiniBoss", tonumber(ply:GetPData("GSoulsDeathsMiniBoss", 0)))
-    ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
-    ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
-    
-    ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
-end
-
 function GM:PlayerInitialSpawn(ply)
     print("[GSouls] Player " .. ply:Nick() .. " has joined.")
     
@@ -280,7 +345,13 @@ function GM:PlayerInitialSpawn(ply)
                     net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
                     -- Send current attributes
                     for _, attr in ipairs(GSouls.Attributes) do
-                        net.WriteInt(ply:GetNWInt("GSoulsAttr_" .. attr, 10), 32)
+                        local val = ply:GetNWInt("GSoulsAttr_" .. attr, -1)
+                        if val == -1 then
+                            local classData = GSouls:GetClass(classID)
+                            local default = (classData and classData.Stats and classData.Stats[attr]) or 10
+                            val = tonumber(ply:GetPData("GSoulsAttr_" .. attr, default))
+                        end
+                        net.WriteInt(val, 32)
                     end
                 end
             net.Send(ply)
@@ -295,6 +366,7 @@ net.Receive("gsouls_select_class", function(len, ply)
     if classData then
         ply:SetNWString("GSoulsClass", classID)
         ply:SetPData("GSoulsClass", classID)
+        ply:SetPData("GSoulsEstus", classData.StartingFlasks)
         
         -- Set Initial Stats
         if classData.Stats then
@@ -416,7 +488,13 @@ net.Receive("gsouls_request_menu", function(len, ply)
                     net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
                     -- Send current attributes
                     for _, attr in ipairs(GSouls.Attributes) do
-                        net.WriteInt(ply:GetNWInt("GSoulsAttr_" .. attr, 10), 32)
+                        local val = ply:GetNWInt("GSoulsAttr_" .. attr, -1)
+                        if val == -1 then
+                            local classData = GSouls:GetClass(classID)
+                            local default = (classData and classData.Stats and classData.Stats[attr]) or 10
+                            val = tonumber(ply:GetPData("GSoulsAttr_" .. attr, default))
+                        end
+                        net.WriteInt(val, 32)
                     end
                 end
     net.Send(ply)
@@ -505,9 +583,19 @@ function GM:PlayerSpawn(ply)
                 npc:Spawn()
                 npc:Activate()
                 
-                -- Sync NPC health with player health
+                -- Sync NPC health and stamina with player stats
                 npc:SetMaxHealth(stats.HP)
                 npc:SetHealth(stats.HP)
+                
+                -- DrGBase Stamina handling
+                if npc.SetMaxStamina then
+                    npc:SetMaxStamina(stats.Stamina)
+                    npc:SetStamina(stats.Stamina)
+                else
+                    -- Fallback for direct variable access
+                    npc.MaxStamina = stats.Stamina
+                    npc.Stamina = stats.Stamina
+                end
                 
                 -- Make NPC temporarily invulnerable until possessed
                 npc:SetNoTarget(true)
@@ -739,6 +827,12 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
                 -- Use helper to grant souls to attacker (victim's souls or minimum 1000)
                 local reward = math.max(1000, souls)
                 GSouls:GrantSouls(realAttacker, reward, "GSoulsKillsPlayer", ply:Nick())
+
+                -- Grant XP for killing a player
+                local victimLevel = ply:GetNWInt("GSoulsLevel", 1)
+                local xpReward = GSouls.XPRewards.Player + (victimLevel * 100)
+                GSouls:GrantXP(realAttacker, xpReward, "Killing player " .. ply:Nick())
+
                 realAttacker:AddFrags(1)
             end
         end

@@ -33,6 +33,25 @@ function GSouls:GrantSouls(ply, amount, statKey, victimName)
     print("[GSouls] Player " .. ply:Nick() .. " gained " .. amount .. " souls" .. (victimName and (" from " .. victimName) or "") .. ". Total: " .. newSouls)
 end
 
+-- Helper to grant XP
+function GSouls:GrantXP(ply, amount, reason)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    
+    local currentXP = tonumber(ply:GetPData("GSoulsXP", 0))
+    local newXP = currentXP + amount
+    
+    -- Save and Network
+    ply:SetPData("GSoulsXP", newXP)
+    ply:SetNWInt("GSoulsXP", newXP)
+    
+    net.Start("gsouls_gain_xp")
+        net.WriteInt(amount, 32)
+        net.WriteInt(newXP, 32)
+    net.Send(ply)
+    
+    print("[GSouls] Player " .. ply:Nick() .. " gained " .. amount .. " XP (" .. (reason or "unknown") .. "). Total XP: " .. newXP)
+end
+
 function GM:OnNPCKilled(npc, attacker, inflictor)
     if IsValid(attacker) then
         local ply = nil
@@ -51,17 +70,21 @@ function GM:OnNPCKilled(npc, attacker, inflictor)
 
             -- Determine rewards and stats based on entity type
             local amount = 100
+            local xpAmount = 50
             local statKey = "GSoulsKillsNPC"
             
             if entType == GSOULS_TYPE_BOSS then
                 amount = 10000
+                xpAmount = math.random(GSouls.XPRewards.Boss.min, GSouls.XPRewards.Boss.max)
                 statKey = "GSoulsKillsBoss"
             elseif entType == GSOULS_TYPE_MINIBOSS then
                 amount = 2500
+                xpAmount = math.random(GSouls.XPRewards.MiniBoss.min, GSouls.XPRewards.MiniBoss.max)
                 statKey = "GSoulsKillsMiniBoss"
             elseif entType == GSOULS_TYPE_GREATER then
                 -- Randomized "solid" numbers between 1000-3000 (multiples of 100)
                 amount = math.random(10, 30) * 100
+                xpAmount = math.random(GSouls.XPRewards.Greater.min, GSouls.XPRewards.Greater.max)
                 statKey = "GSoulsKillsGreater"
             elseif entType == GSOULS_TYPE_LESSER then
                 -- Randomized "solid" numbers between 50-500 (multiples of 10, avoiding specific "messy" ones)
@@ -69,10 +92,12 @@ function GM:OnNPCKilled(npc, attacker, inflictor)
                 while amount == 150 or amount == 250 or amount == 350 or amount == 450 do
                     amount = math.random(5, 50) * 10
                 end
+                xpAmount = math.random(GSouls.XPRewards.Lesser.min, GSouls.XPRewards.Lesser.max)
                 statKey = "GSoulsKillsLesser"
             end
             
             GSouls:GrantSouls(ply, amount, statKey, npc:GetClass())
+            GSouls:GrantXP(ply, xpAmount, "Killing " .. npc:GetClass())
         end
     end
 end

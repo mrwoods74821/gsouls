@@ -51,6 +51,12 @@ if SERVER then
         self:SetParticleAction("Create")
         self:EmitSound("dwdarksouls/bonfire/bonfirewav.wav", 75, 100, 1, CHAN_STREAM)
         
+        -- Grant XP for lighting the bonfire (only once per entity spawn)
+        if IsValid(ply) and GSouls.GrantXP and not self.AlreadyGaveXP then
+            GSouls:GrantXP(ply, GSouls.XPRewards.Bonfire, "Lighting a bonfire")
+            self.AlreadyGaveXP = true
+        end
+
         -- Restoration Logic
         if IsValid(ply) then
             self:Rest(ply)
@@ -64,8 +70,12 @@ if SERVER then
         local maxHP = ply:GetMaxHealth()
         ply:SetHealth(maxHP)
         
-        local maxEstus = tonumber(ply:GetPData("GSoulsEstus", 1))
+        local classID = ply:GetNWString("GSoulsClass", "")
+        local classData = GSouls:GetClass(classID)
+        local maxEstus = (classData and classData.StartingFlasks) or 1
+        
         ply:SetNWInt("GSoulsEstus", maxEstus)
+        ply:SetPData("GSoulsEstus", maxEstus)
 
         -- Handle NPC restoration if possessing
         if IsValid(ply.GSoulsNPC) then

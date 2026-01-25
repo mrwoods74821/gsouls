@@ -46,6 +46,7 @@ ENT = nil
 LoadFile("modules/classes/sh_classes.lua", "shared")
 LoadFile("modules/ui/cl_menu.lua", "client")
 LoadFile("modules/ui/cl_soulscounter.lua", "client")
+LoadFile("modules/ui/cl_xpcounter.lua", "client")
 LoadFile("modules/ui/cl_bonfire.lua", "client")
 LoadFile("modules/ui/cl_levelup.lua", "client")
 LoadFile("modules/ui/cl_chatbox.lua", "client")
