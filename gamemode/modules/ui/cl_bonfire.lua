@@ -124,7 +124,7 @@ function GSouls:OpenBonfireMenu()
             net.SendToServer()
         end },
         { "Level Up", function() GSouls:OpenLevelUpMenu() end },
-        { "Attributes", function() end },
+        { "Flasks", function() end },
         { "Skill Tree", function() end },
         { "Warp", function() end }
     }

@@ -1478,13 +1478,6 @@ hook.Add("PreRender", "GSouls_MenuOverride", function()
             return
         end
 
-        -- 2. Priority: Break Bonfire Rest
-        if LocalPlayer():GetNWBool("GSoulsResting", false) then
-            net.Start("gsouls_interact")
-            net.SendToServer()
-            return
-        end
-
         -- 3. Priority: If our main menu is already open, just block the default menu
         if IsValid(GSouls.MainPanel) then
             return

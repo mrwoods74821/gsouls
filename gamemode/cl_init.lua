@@ -199,68 +199,112 @@ local deathMat = Material("gsouls/gsouls-death.png", "smooth")
 local isDead = false
 local deathTime = 0
 
+local isLevelLost = false
+local levelLostTime = 0
+
 net.Receive("gsouls_player_died", function()
     isDead = true
     deathTime = CurTime()
     surface.PlaySound("gsouls/gsouls-death.wav")
 end)
 
+net.Receive("gsouls_level_lost", function()
+    isLevelLost = true
+    levelLostTime = CurTime()
+    -- Sound is played from server spatialized
+end)
+
 hook.Add("HUDPaint", "GSouls_DeathScreen", function()
-    if not isDead then return end
-    
     local curTime = CurTime()
-    local elapsed = curTime - deathTime
-    local fadeTime = 1.5
-    local displayTime = 6.0 -- Total duration
-    
-    -- Alpha for the banner and text
-    local alpha = 0
-    if elapsed < fadeTime then
-        alpha = (elapsed / fadeTime) * 255
-    elseif elapsed < 4.5 then
-        alpha = 255
-    elseif elapsed < 6.0 then
-        alpha = 255 * (1 - (elapsed - 4.5) / 1.5)
-    else
-        alpha = 0
-    end
-    
     local w, h = ScrW(), ScrH()
     local centerX, centerY = w / 2, h / 2
 
-    -- 1. Draw "YOU DIED" Banner and Text with Zoom
-    if alpha > 0 then
-        -- Zoom Factor (1.0 to 1.15)
-        local zoom = 1.0 + (elapsed / displayTime) * 0.15
+    -- 1. Handle YOU DIED Screen
+    if isDead then
+        local elapsed = curTime - deathTime
+        local fadeTime = 1.5
+        local displayTime = 6.0 -- Total duration
         
-        local mat = Matrix()
-        mat:Translate(Vector(centerX, centerY, 0))
-        mat:Scale(Vector(zoom, zoom, 1))
-        mat:Translate(Vector(-centerX, -centerY, 0))
+        -- Alpha for the banner and text
+        local alpha = 0
+        if elapsed < fadeTime then
+            alpha = (elapsed / fadeTime) * 255
+        elseif elapsed < 4.5 then
+            alpha = 255
+        elseif elapsed < 6.0 then
+            alpha = 255 * (1 - (elapsed - 4.5) / 1.5)
+        else
+            alpha = 0
+        end
+        
+        -- Draw "YOU DIED" Banner and Text with Zoom
+        if alpha > 0 then
+            local zoom = 1.0 + (elapsed / displayTime) * 0.15
+            local mat = Matrix()
+            mat:Translate(Vector(centerX, centerY, 0))
+            mat:Scale(Vector(zoom, zoom, 1))
+            mat:Translate(Vector(-centerX, -centerY, 0))
 
-        cam.PushModelMatrix(mat)
-            -- Draw Banner (Stretched wide)
-            surface.SetMaterial(deathMat)
-            surface.SetDrawColor(255, 255, 255, alpha)
-            local imgH = h * 0.25
-            surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+            cam.PushModelMatrix(mat)
+                surface.SetMaterial(deathMat)
+                surface.SetDrawColor(255, 255, 255, alpha)
+                local imgH = h * 0.25
+                surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+                
+                local textColor = Color(119, 24, 31, alpha)
+                draw.SimpleText("YOU DIED", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            cam.PopModelMatrix()
+        end
+
+        -- Fade Screen to Black (Starts at 4.5s)
+        if elapsed > 4.5 then
+            local blackAlpha = math.Clamp(((elapsed - 4.5) / 1.5) * 255, 0, 255)
+            surface.SetDrawColor(0, 0, 0, blackAlpha)
+            surface.DrawRect(0, 0, w, h)
             
-            -- Draw Text (Slightly offset down)
-            local textColor = Color(119, 24, 31, alpha)
-            draw.SimpleText("YOU DIED", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        cam.PopModelMatrix()
+            if elapsed >= 6.0 then
+                surface.SetDrawColor(0, 0, 0, 255)
+                surface.DrawRect(0, 0, w, h)
+            end
+        end
     end
 
-    -- 2. Fade Screen to Black (Starts at 4.5s)
-    if elapsed > 4.5 then
-        local blackAlpha = math.Clamp(((elapsed - 4.5) / 1.5) * 255, 0, 255)
-        surface.SetDrawColor(0, 0, 0, blackAlpha)
-        surface.DrawRect(0, 0, w, h)
+    -- 2. Handle LEVEL LOST Screen (After Respawn)
+    if isLevelLost then
+        local elapsed = curTime - levelLostTime
+        local fadeTime = 1.0
+        local displayTime = 5.0
         
-        -- Keep it black until respawn (isDead is set to false in the respawn net receiver)
-        if elapsed >= 6.0 then
-            surface.SetDrawColor(0, 0, 0, 255)
-            surface.DrawRect(0, 0, w, h)
+        if elapsed >= displayTime then
+            isLevelLost = false
+            return
+        end
+
+        local alpha = 0
+        if elapsed < fadeTime then
+            alpha = (elapsed / fadeTime) * 255
+        elseif elapsed < 4.0 then
+            alpha = 255
+        else
+            alpha = 255 * (1 - (elapsed - 4.0) / 1.0)
+        end
+
+        if alpha > 0 then
+            local zoom = 1.0 + (elapsed / displayTime) * 0.1
+            local mat = Matrix()
+            mat:Translate(Vector(centerX, centerY, 0))
+            mat:Scale(Vector(zoom, zoom, 1))
+            mat:Translate(Vector(-centerX, -centerY, 0))
+
+            cam.PushModelMatrix(mat)
+                surface.SetMaterial(deathMat)
+                surface.SetDrawColor(255, 255, 255, alpha * 0.8) -- Slightly dimmer banner for level loss
+                local imgH = h * 0.25
+                surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+                
+                local textColor = Color(180, 20, 20, alpha) -- Brighter red for level lost
+                draw.SimpleText("LEVEL LOST", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            cam.PopModelMatrix()
         end
     end
 end)

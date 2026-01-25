@@ -14,6 +14,7 @@ util.AddNetworkString("gsouls_retrieve_souls")
 util.AddNetworkString("gsouls_interact")
 util.AddNetworkString("gsouls_bonfire_menu")
 util.AddNetworkString("gsouls_apply_levelup")
+util.AddNetworkString("gsouls_level_lost")
 
 local function NetworkPlayerStats(ply)
     if not IsValid(ply) then return end
@@ -97,6 +98,67 @@ local function NetworkPlayerStats(ply)
     ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
     
     ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+    ply:SetNWInt("GSoulsDeathsInRow", tonumber(ply:GetPData("GSoulsDeathsInRow", 0)))
+end
+
+function GSouls:HandleLevelLoss(ply)
+    if not IsValid(ply) then return end
+    
+    local currentLevel = tonumber(ply:GetPData("GSoulsLevel", 1))
+    if currentLevel <= 1 then 
+        ply:SetPData("GSoulsDeathsInRow", 0)
+        return 
+    end
+    
+    -- 1. Reduce Level
+    local newLevel = currentLevel - 1
+    ply:SetPData("GSoulsLevel", newLevel)
+    ply:SetNWInt("GSoulsLevel", newLevel)
+    
+    -- 2. Handle Attribute Reversion
+    local currentPoints = tonumber(ply:GetPData("GSoulsAttributePoints", 0))
+    local pointRemoved = false
+
+    -- Priority 1: Remove an unspent point if they have any in their pool
+    if currentPoints > 0 then
+        local newPoints = currentPoints - 1
+        ply:SetPData("GSoulsAttributePoints", newPoints)
+        ply:SetNWInt("GSoulsAttributePoints", newPoints)
+        pointRemoved = true
+    end
+
+    -- Priority 2: If no unspent points, remove from a spent attribute
+    if not pointRemoved then
+        local classID = ply:GetPData("GSoulsClass", "")
+        local classData = GSouls:GetClass(classID)
+        
+        local availableAttributes = table.Copy(GSouls.Attributes)
+        table.Shuffle(availableAttributes)
+        
+        for _, attr in ipairs(availableAttributes) do
+            local default = (classData and classData.Stats and classData.Stats[attr]) or 10
+            local current = tonumber(ply:GetPData("GSoulsAttr_" .. attr, default))
+            
+            if current > default then
+                ply:SetPData("GSoulsAttr_" .. attr, current - 1)
+                ply:SetNWInt("GSoulsAttr_" .. attr, current - 1)
+                pointRemoved = true
+                break
+            end
+        end
+    end
+    
+    -- Reset death counter
+    ply:SetPData("GSoulsDeathsInRow", 0)
+    ply:SetNWInt("GSoulsDeathsInRow", 0)
+    
+    -- Refresh stats (HP, etc.)
+    NetworkPlayerStats(ply)
+    
+    -- Flag for UI display on next spawn
+    ply._GSoulsLevelLostPending = true
+    
+    print("[GSouls] Player " .. ply:Nick() .. " lost a level due to 5 consecutive deaths.")
 end
 
 net.Receive("gsouls_apply_levelup", function(len, ply)
@@ -123,6 +185,10 @@ net.Receive("gsouls_apply_levelup", function(len, ply)
     ply:SetPData("GSoulsAttributePoints", attrPoints)
     ply:SetNWInt("GSoulsAttributePoints", attrPoints)
     
+    -- Reset death in a row counter upon leveling up successfully
+    ply:SetPData("GSoulsDeathsInRow", 0)
+    ply:SetNWInt("GSoulsDeathsInRow", 0)
+    
     for attr, val in pairs(attrs) do
         ply:SetPData("GSoulsAttr_" .. attr, val)
         ply:SetNWInt("GSoulsAttr_" .. attr, val)
@@ -132,7 +198,13 @@ net.Receive("gsouls_apply_levelup", function(len, ply)
     NetworkPlayerStats(ply)
     
     ply:ChatPrint("Character progression applied.")
-    ply:EmitSound("gsouls/gsouls-select.mp3", 75, 100, 1)
+    
+    local soundPath = "ginkleheim/eldenring/main/levelup.wav.mp3"
+    if IsValid(ply.GSoulsNPC) then
+        ply.GSoulsNPC:EmitSound(soundPath, 80, 100, 1)
+    else
+        ply:EmitSound(soundPath, 80, 100, 1)
+    end
 end)
 
 net.Receive("gsouls_interact", function(len, ply)
@@ -533,6 +605,27 @@ function GM:PlayerSpawn(ply)
     net.Start("gsouls_player_respawned")
     net.Send(ply)
 
+    -- Handle Level Lost UI notification
+    if ply._GSoulsLevelLostPending then
+        ply._GSoulsLevelLostPending = nil
+        
+        -- 5 second delay for dramatic effect after spawning
+        timer.Simple(5, function()
+            if not IsValid(ply) then return end
+            
+            net.Start("gsouls_level_lost")
+            net.Send(ply)
+            
+            -- Play level lost sound audible to others nearby
+            local soundPath = "ginkleheim/eldenring/main/levellost.wav.mp3"
+            if IsValid(ply.GSoulsNPC) then
+                ply.GSoulsNPC:EmitSound(soundPath, 85, 100, 1)
+            else
+                ply:EmitSound(soundPath, 85, 100, 1)
+            end
+        end)
+    end
+
     -- Play respawn sound audible to all
     ply:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 75, 100, 1)
     
@@ -793,6 +886,15 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
     
     ply:AddDeaths(1)
     ply._GSoulsDeathTime = CurTime()
+    
+    -- Track deaths in a row
+    local deathsInRow = tonumber(ply:GetPData("GSoulsDeathsInRow", 0)) + 1
+    ply:SetPData("GSoulsDeathsInRow", deathsInRow)
+    ply:SetNWInt("GSoulsDeathsInRow", deathsInRow)
+    
+    if deathsInRow >= 5 then
+        GSouls:HandleLevelLoss(ply)
+    end
     
     -- Standard Souls logic: previous lost souls disappear on ANY death, even if carrying 0 souls
     if IsValid(ply.GSoulsLostEntity) then
