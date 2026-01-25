@@ -21,10 +21,12 @@ local soulsGain = 0
 local lastGainTime = 0
 local gainAnimStartTime = 0
 local isAnimatingGain = false
+local isAnimatingLoss = false
 
 -- Animation Settings
 local GAIN_HOLD_TIME = 0.8
 local GAIN_MOVE_TIME = 0.4
+local LOSS_COUNTDOWN_TIME = 2.0
 
 -- Initialize totalSouls if we already have character data
 if GSouls and GSouls.CharacterData and GSouls.CharacterData.souls then
@@ -63,8 +65,20 @@ net.Receive("gsouls_gain_souls", function()
     end
 end)
 
+net.Receive("gsouls_loss_souls", function()
+    local total = net.ReadInt(32) -- Should be 0
+    totalSouls = total
+    lastGainTime = CurTime()
+    isAnimatingLoss = true
+    
+    if GSouls and GSouls.CharacterData then
+        GSouls.CharacterData.souls = total
+    end
+end)
+
 hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
-    if not LocalPlayer():Alive() then return end
+    -- Allow drawing while dead for the countdown effect
+    if not LocalPlayer():Alive() and not isAnimatingLoss then return end
     if LocalPlayer():GetNWString("GSoulsClass", "") == "" then return end
     
     -- Update from CharacterData if it changed elsewhere
@@ -75,13 +89,25 @@ hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
     
     -- Sync from server networked variable (source of truth)
     local serverSouls = LocalPlayer():GetNWInt("GSoulsSouls", -1)
-    if serverSouls != -1 and serverSouls != totalSouls and not isAnimatingGain then
+    if serverSouls != -1 and serverSouls != totalSouls and not isAnimatingGain and not isAnimatingLoss then
         totalSouls = serverSouls
         -- If we were at 0, just snap to the value
         if displayedSouls == 0 then displayedSouls = totalSouls end
     end
 
     local curTime = CurTime()
+    
+    -- Loss Animation
+    if isAnimatingLoss then
+        if displayedSouls > 0 then
+            local step = math.max(1, displayedSouls * RealFrameTime() * (1 / LOSS_COUNTDOWN_TIME) * 5)
+            displayedSouls = math.Approach(displayedSouls, 0, step)
+            lastGainTime = curTime -- Keep HUD visible
+        else
+            isAnimatingLoss = false
+        end
+    end
+
     local elapsedSinceGain = curTime - lastGainTime
     local fadeTime = 1
     local fadeOutDelay = 8
@@ -94,7 +120,7 @@ hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
         alpha = 255 * (1 - (elapsedSinceGain - fadeOutDelay) / fadeTime)
     end
     
-    if alpha <= 0 then 
+    if alpha <= 0 and not isAnimatingLoss then 
         soulsGain = 0
         displayedSouls = totalSouls
         isAnimatingGain = false

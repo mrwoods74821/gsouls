@@ -50,11 +50,97 @@ local hide = {
     ["CHudSquadStatus"] = true,
     ["CHudGeiger"] = true,
     ["CHudChat"] = true,
+    ["CHudWeaponSelection"] = true,
+    ["CHudPickupNotices"] = true,
 }
 
 hook.Add("HUDShouldDraw", "GSouls_HideDefaultHUD", function(name)
     if hide[name] then return false end
 end)
+
+-- Brute force remove any manual crosshairs
+local oldDrawRect = surface.DrawRect
+function surface.DrawRect(x, y, w, h)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        -- Block EVERYTHING small near the center
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        if math.abs(x - cx) < 150 and math.abs(y - cy) < 150 and w < 100 and h < 100 then
+            return 
+        end
+    end
+    oldDrawRect(x, y, w, h)
+end
+
+local oldDrawLine = surface.DrawLine
+function surface.DrawLine(x1, y1, x2, y2)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        -- Block EVERYTHING near the center
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        if (math.abs(x1 - cx) < 150 and math.abs(y1 - cy) < 150) or (math.abs(x2 - cx) < 150 and math.abs(y2 - cy) < 150) then
+            return
+        end
+    end
+    oldDrawLine(x1, y1, x2, y2)
+end
+
+local oldSimpleText = draw.SimpleText
+function draw.SimpleText(text, font, x, y, color, xalign, yalign)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        if math.abs(x - cx) < 150 and math.abs(y - cy) < 150 and string.len(tostring(text)) <= 2 then return end
+    end
+    return oldSimpleText(text, font, x, y, color, xalign, yalign)
+end
+
+local oldDrawTexturedRect = surface.DrawTexturedRect
+function surface.DrawTexturedRect(x, y, w, h)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        if math.abs(x - cx) < 150 and math.abs(y - cy) < 150 and w < 150 and h < 150 then return end
+    end
+    oldDrawTexturedRect(x, y, w, h)
+end
+
+local oldDrawPoly = surface.DrawPoly
+function surface.DrawPoly(poly)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        for _, v in ipairs(poly) do
+            if math.abs(v.x - cx) < 150 and math.abs(v.y - cy) < 150 then return end
+        end
+    end
+    oldDrawPoly(poly)
+end
+
+local oldDrawCircle = surface.DrawCircle
+function surface.DrawCircle(x, y, radius, color)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        if math.abs(x - cx) < 150 and math.abs(y - cy) < 150 then return end
+    end
+    oldDrawCircle(x, y, radius, color)
+end
+
+local oldRenderDrawLine = render.DrawLine
+function render.DrawLine(v1, v2, color, writeZ)
+    local ply = LocalPlayer()
+    if IsValid(ply) and isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        -- Block lines that are near the center of the view
+        local s1 = v1:ToScreen()
+        local s2 = v2:ToScreen()
+        local cx, cy = ScrW() / 2, ScrH() / 2
+        if (math.abs(s1.x - cx) < 150 and math.abs(s1.y - cy) < 150) or (math.abs(s2.x - cx) < 150 and math.abs(s2.y - cy) < 150) then
+            return
+        end
+    end
+    oldRenderDrawLine(v1, v2, color, writeZ)
+end
 
 -- 2. Disable Suit Zoom
 hook.Add("PlayerBindPress", "GSouls_DisableZoom", function(ply, bind, pressed)
@@ -62,6 +148,36 @@ hook.Add("PlayerBindPress", "GSouls_DisableZoom", function(ply, bind, pressed)
 end)
 
 -- 3. Spawn Menu & Context Menu (Admins Only)
+hook.Add("Think", "GSouls_ForcePossessionSettings", function()
+    local ply = LocalPlayer()
+    if not IsValid(ply) then return end
+    if not isfunction(ply.DrG_Possessing) then return end
+    
+    local possessing = ply:DrG_Possessing()
+    if IsValid(possessing) then
+        -- Force centered camera
+        if possessing.PossessionViews and possessing.PossessionViews[1] then
+            possessing.PossessionViews[1].offset = Vector(0, 0, 20)
+        end
+        -- Force remove crosshair
+        possessing.PossessionCrosshair = false
+        possessing.PossessionPrompt = false
+        
+        -- Disable weapon crosshair if using DrGBase possession weapon
+        local weapon = ply:GetActiveWeapon()
+        if IsValid(weapon) and weapon:GetClass() == "drgbase_possession" then
+            weapon.DrawCrosshair = false
+        end
+    end
+end)
+
+hook.Add("PlayerButtonDown", "GSouls_InteractButton", function(ply, button)
+    if IsFirstTimePredicted() and button == KEY_F then
+        net.Start("gsouls_interact")
+        net.SendToServer()
+    end
+end)
+
 hook.Add("SpawnMenuOpen", "GSouls_AdminOnlySpawnMenu", function()
     if not LocalPlayer():IsAdmin() then return false end
 end)
@@ -97,52 +213,82 @@ hook.Add("HUDPaint", "GSouls_DeathScreen", function()
     local fadeTime = 1.5
     local displayTime = 6.0 -- Total duration
     
-    if elapsed > displayTime then
-        isDead = false
-        return
-    end
-    
     -- Alpha for the banner and text
     local alpha = 0
     if elapsed < fadeTime then
         alpha = (elapsed / fadeTime) * 255
-    else
+    elseif elapsed < 4.5 then
         alpha = 255
+    elseif elapsed < 6.0 then
+        alpha = 255 * (1 - (elapsed - 4.5) / 1.5)
+    else
+        alpha = 0
     end
-    
-    -- Zoom Factor (1.0 to 1.15)
-    local zoom = 1.0 + (elapsed / displayTime) * 0.15
     
     local w, h = ScrW(), ScrH()
     local centerX, centerY = w / 2, h / 2
 
     -- 1. Draw "YOU DIED" Banner and Text with Zoom
-    local mat = Matrix()
-    mat:Translate(Vector(centerX, centerY, 0))
-    mat:Scale(Vector(zoom, zoom, 1))
-    mat:Translate(Vector(-centerX, -centerY, 0))
-
-    cam.PushModelMatrix(mat)
-        -- Draw Banner (Stretched wide)
-        surface.SetMaterial(deathMat)
-        surface.SetDrawColor(255, 255, 255, alpha) -- More visible (100% alpha)
-        local imgH = h * 0.25
-        surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+    if alpha > 0 then
+        -- Zoom Factor (1.0 to 1.15)
+        local zoom = 1.0 + (elapsed / displayTime) * 0.15
         
-        -- Draw Text (Slightly offset down)
-        local textColor = Color(119, 24, 31, alpha)
-        draw.SimpleText("YOU DIED", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    cam.PopModelMatrix()
+        local mat = Matrix()
+        mat:Translate(Vector(centerX, centerY, 0))
+        mat:Scale(Vector(zoom, zoom, 1))
+        mat:Translate(Vector(-centerX, -centerY, 0))
+
+        cam.PushModelMatrix(mat)
+            -- Draw Banner (Stretched wide)
+            surface.SetMaterial(deathMat)
+            surface.SetDrawColor(255, 255, 255, alpha)
+            local imgH = h * 0.25
+            surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+            
+            -- Draw Text (Slightly offset down)
+            local textColor = Color(119, 24, 31, alpha)
+            draw.SimpleText("YOU DIED", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        cam.PopModelMatrix()
+    end
 
     -- 2. Fade Screen to Black (Starts at 4.5s)
     if elapsed > 4.5 then
         local blackAlpha = math.Clamp(((elapsed - 4.5) / 1.5) * 255, 0, 255)
         surface.SetDrawColor(0, 0, 0, blackAlpha)
         surface.DrawRect(0, 0, w, h)
+        
+        -- Keep it black until respawn (isDead is set to false in the respawn net receiver)
+        if elapsed >= 6.0 then
+            surface.SetDrawColor(0, 0, 0, 255)
+            surface.DrawRect(0, 0, w, h)
+        end
     end
 end)
 
--- 5. Death Camera (Stay on NPC)
+-- 5. Respawn Fade-In
+local respawnFadeStart = 0
+local RESPAWN_FADE_DURATION = 2.0
+
+net.Receive("gsouls_player_respawned", function()
+    respawnFadeStart = CurTime()
+    isDead = false -- Ensure death screen stops drawing
+end)
+
+hook.Add("HUDPaint", "GSouls_RespawnFade", function()
+    if respawnFadeStart == 0 then return end
+    
+    local elapsed = CurTime() - respawnFadeStart
+    if elapsed > RESPAWN_FADE_DURATION then
+        respawnFadeStart = 0
+        return
+    end
+    
+    local alpha = 255 * (1 - (elapsed / RESPAWN_FADE_DURATION))
+    surface.SetDrawColor(0, 0, 0, alpha)
+    surface.DrawRect(0, 0, ScrW(), ScrH())
+end)
+
+-- 6. Death Camera (Stay on NPC)
 hook.Add("CalcView", "GSouls_DeathCamera", function(ply, origin, angles, fov)
     if isDead then
         -- Find the NPC we were possessing (usually the only drgbase nextbot near us)

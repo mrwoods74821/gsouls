@@ -184,9 +184,9 @@ function GSouls:SetupMainBackground(panel)
         
         local centerX, centerY = w / 2, h / 2
         
-        -- Title Logo Image (Relative to 1563x263)
-        local baseWidth = w * 0.45 -- 45% of screen width
-        local aspectRatio = 263 / 1563
+        -- Title Logo Image (Relative to 1563x260)
+        local baseWidth = w * 0.8 -- 80% of screen width
+        local aspectRatio = 260 / 1563
         local imgW, imgH = baseWidth, baseWidth * aspectRatio
         
         -- Logo Alpha (Handles fade in, stays visible during MAIN, fades via multiplier)
@@ -195,7 +195,7 @@ function GSouls:SetupMainBackground(panel)
         if logoAlpha > 1 then
             surface.SetMaterial(titleMat)
             surface.SetDrawColor(255, 255, 255, logoAlpha)
-            surface.DrawTexturedRect(centerX - imgW / 2, h * 0.4 - imgH / 2, imgW, imgH)
+            surface.DrawTexturedRect(centerX - imgW / 2, h * 0.35 - imgH / 2, imgW, imgH)
         end
 
         if GSouls.MenuState == "INITIAL" or GSouls.MenuState == "TRANSITION_TO_MAIN" then
@@ -769,7 +769,7 @@ function GSouls:OpenHelp()
             { "SOULS: CURRENCY & EXPERIENCE", "Souls are the lifeblood of GSouls. You earn them by defeating enemies and bosses. They function as both your gold and your XP. You will need Souls to buy items from merchants and, most importantly, to level up your Attributes. If you die, you risk losing your current Soul count - spend them wisely." },
             { "THE BONFIRE: YOUR SANCTUARY", "Bonfires are rare safe havens scattered throughout the world. Resting at a Bonfire will fully restore your Health, Stamina, and Estus Flasks. While resting at a Bonfire, you are completely shielded from all damage. Unlike other lands, resting here will NOT cause defeated enemies to respawn. You must visit a Bonfire to access the Leveling Menu and increase your stats." },
             { "ATTRIBUTES & LEVELING", "There are several key attributes you can increase: \n• VITALITY: Increases your maximum Health.\n• ENDURANCE: Increases your maximum Stamina and equipment load.\n• STRENGTH & DEXTERITY: Required for using heavy or fast weapons and increases their damage.\n• ATTUNEMENT, INTELLIGENCE, & FAITH: Necessary for those who seek to master magic, miracles, and sorceries.\n• RESISTANCE: Increases your defense and resistance to status effects." },
-            { "MASTERING COMBAT", "Combat is slow, tactical, and punishing. Button-mashing will lead to a swift death. \n• STAMINA: Every action (attacking, blocking, rolling) consumes Stamina. If it runs out, you are vulnerable.\n• DODGE ROLL: Your primary defensive tool. Rolling provides 'i-frames' (invincibility frames) where you cannot be hit.\n• PARRYING: Time your block perfectly against an enemy attack to stagger them, opening them up for a devastating 'Riposte' (critical hit). Note: Not all enemies can be parried, and each enemy reacts differently to your actions." },
+            { "MASTERING COMBAT", "Combat is slow, tactical, and punishing. Button-mashing will lead to a swift death. \n• STAMINA: Every action (attacking, blocking, rolling) consumes Stamina. If it runs out, you are vulnerable.\n• DODGE ROLL: Your primary defensive tool. Rolling provides 'i-frames' (invincibility frames) where you cannot be hit.\n• PARRYING: Time your block perfectly against an enemy attack to stagger them, opening them up for a devastating 'Riposte' (critical hit). Note: Not all enemies can be parried, and each enemy reacts differently to your actions.\n• ATTACK COMBINATIONS: Master your weapon's flow. Sprinting while attacking triggers a unique 'Running Attack' with distinct range and speed. Additionally, holding M1 allows you to attack nonstop; while these continuous strikes deal slightly less damage, every second attack in the chain features a wider spread and longer range." },
             { "ESTUS FLASKS", "The Estus Flask is your primary source of healing. It has limited charges that only refill when you rest at a Bonfire. Use them sparingly during long treks between checkpoints." },
             { "WEAPON SYSTEM", "In GSouls, you do not start with a default inventory of Garry's Mod weapons. You must use the weapons provided by your class or find/buy new ones in the world. Different weapons have different 'movesets' - master the timing of your specific blade or shield." },
             { "DRGBASE INTEGRATION", "GSouls utilizes the DrGBase framework for its NPCs. This means enemies are smarter, more reactive, and capable of complex behaviors like blocking, dodging, and using special abilities. Every encounter requires focus." },

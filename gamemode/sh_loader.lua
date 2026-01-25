@@ -23,6 +23,15 @@ LoadFile("core/sv_souls.lua", "server")
 LoadFile("core/sv_player.lua", "server")
 LoadFile("core/sv_chat.lua", "server")
 
+-- Register Entities
+if SERVER then
+    AddCSLuaFile("entities/gsouls_lost_souls/shared.lua")
+end
+ENT = {}
+include("entities/gsouls_lost_souls/shared.lua")
+scripted_ents.Register(ENT, "gsouls_lost_souls")
+ENT = nil
+
 -- 2. Modules
 LoadFile("modules/classes/sh_classes.lua", "shared")
 LoadFile("modules/ui/cl_menu.lua", "client")

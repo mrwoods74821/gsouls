@@ -5,13 +5,85 @@ util.AddNetworkString("gsouls_select_class")
 util.AddNetworkString("gsouls_load_game")
 util.AddNetworkString("gsouls_delete_character")
 util.AddNetworkString("gsouls_player_died")
+util.AddNetworkString("gsouls_player_respawned")
 util.AddNetworkString("gsouls_gain_souls")
+util.AddNetworkString("gsouls_loss_souls")
+util.AddNetworkString("gsouls_retrieve_souls")
+util.AddNetworkString("gsouls_interact")
+
+net.Receive("gsouls_interact", function(len, ply)
+    print("[GSouls] Received interact message from " .. ply:Nick())
+    
+    -- Find the nearest lost souls entity owned by this player
+    local lostSouls = nil
+    local minDist = 40000 -- 200 units squared
+    
+    -- Get player position or NPC position if possessing
+    local pos = ply:GetPos()
+    if IsValid(ply.GSoulsNPC) then
+        pos = ply.GSoulsNPC:GetPos()
+    end
+
+    for _, ent in ipairs(ents.FindByClass("gsouls_lost_souls")) do
+        if ent:GetSoulOwner() == ply then
+            local dist = ent:GetPos():DistToSqr(pos)
+            print("[GSouls] Checking soul entity. Distance: " .. math.sqrt(dist))
+            if dist < minDist then
+                minDist = dist
+                lostSouls = ent
+            end
+        end
+    end
+
+    if IsValid(lostSouls) then
+        local amount = lostSouls:GetSouls()
+        local current = tonumber(ply:GetPData("GSoulsSouls", 0))
+        local newTotal = current + amount
+        
+        ply:SetPData("GSoulsSouls", newTotal)
+        ply:SetNWInt("GSoulsSouls", newTotal)
+        
+        net.Start("gsouls_gain_souls")
+            net.WriteInt(amount, 32)
+            net.WriteInt(newTotal, 32)
+        net.Send(ply)
+        
+        -- Play retrieval sound (audible to all nearby)
+        if IsValid(ply.GSoulsNPC) then
+            ply.GSoulsNPC:EmitSound("ginkleheim/eldenring/main/revive.wav.mp3", 75, 100, 1)
+        else
+            ply:EmitSound("ginkleheim/eldenring/main/revive.wav.mp3", 75, 100, 1)
+        end
+        
+        print("[GSouls] Player " .. ply:Nick() .. " retrieved " .. amount .. " souls.")
+        
+        lostSouls:Remove()
+    else
+        print("[GSouls] No valid soul entity found within range.")
+    end
+end)
 
 -- Helper to cleanup NPC
 local function CleanupPlayerNPC(ply)
+    -- Use DrGBase internal dispossess if available
+    if isfunction(ply.DrG_IsPossessing) and ply:DrG_IsPossessing() then
+        local possessing = ply:DrG_Possessing()
+        if IsValid(possessing) and possessing.Dispossess then
+            possessing:Dispossess()
+        end
+    end
+
     if IsValid(ply.GSoulsNPC) then
         local npc = ply.GSoulsNPC
         ply.GSoulsNPC = nil
+        
+        -- Reset player movement state
+        timer.Remove("GSouls_Sync_" .. ply:SteamID64())
+        ply:SetParent(nil)
+        ply:SetMoveType(MOVETYPE_WALK)
+        ply:SetNotSolid(false)
+        ply:SetCollisionGroup(COLLISION_GROUP_PLAYER)
+
         if IsValid(npc) then
             npc.GSoulsOwner = nil
             -- Explicitly clear DrGBase possession vars on player to avoid "already possessing" errors
@@ -71,12 +143,18 @@ net.Receive("gsouls_select_class", function(len, ply)
         
         -- Allow spawning now
         ply._GSoulsInMenu = false
+        ply._GSoulsLoadingCharacter = true
         
         -- Cleanup existing NPC if any
         CleanupPlayerNPC(ply)
 
+        -- Reset spawn flags to ensure animation triggers
+        ply._GSoulsSpawning = false
+        ply._GSoulsDeathTime = nil
+
         ply:Spawn()
         ply:ChatPrint("You have spawned as a " .. classData.Name)
+        ply._GSoulsLoadingCharacter = nil
     end
 end)
 
@@ -92,12 +170,18 @@ net.Receive("gsouls_load_game", function(len, ply)
             
             -- Allow spawning now
             ply._GSoulsInMenu = false
+            ply._GSoulsLoadingCharacter = true
             
             -- Cleanup existing NPC if any
             CleanupPlayerNPC(ply)
 
+            -- Reset spawn flags to ensure animation triggers
+            ply._GSoulsSpawning = false
+            ply._GSoulsDeathTime = nil
+
             ply:Spawn()
             ply:ChatPrint("Welcome back, " .. classData.Name)
+            ply._GSoulsLoadingCharacter = nil
         end
     end
 end)
@@ -135,13 +219,28 @@ function GM:PlayerSpawn(ply)
         return 
     end
 
+    -- Protect player during spawn process
+    ply._GSoulsSpawning = true
+    ply._GSoulsDeathTime = nil
+    ply._GSoulsDying = nil
+
     self.BaseClass.PlayerSpawn(self, ply)
+    
+    -- Notify client of respawn to start fade-in
+    net.Start("gsouls_player_respawned")
+    net.Send(ply)
+
+    -- Play respawn sound audible to all
+    ply:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 75, 100, 1)
     
     -- Ensure we are visible and solid when actually spawning
     ply:SetNoDraw(false)
     ply:SetNotSolid(false)
     ply:UnLock()
     ply:SetObserverMode(OBS_MODE_NONE)
+
+    -- Prevent collision with the NPC we are about to spawn
+    ply:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
 
     -- Strip everything just in case
     ply:StripWeapons()
@@ -171,13 +270,32 @@ function GM:PlayerSpawn(ply)
 
             local npc = ents.Create(classData.NPCClass)
             if IsValid(npc) then
-                npc:SetPos(ply:GetPos())
+                -- Trace down to find the floor for the NPC spawn
+                local spawnPos = ply:GetPos()
+                local tr = util.TraceLine({
+                    start = spawnPos + Vector(0, 0, 50),
+                    endpos = spawnPos - Vector(0, 0, 1000),
+                    filter = ply,
+                    mask = MASK_SOLID_BRUSHONLY
+                })
+                
+                if tr.Hit then
+                    spawnPos = tr.HitPos
+                end
+
+                npc:SetPos(spawnPos)
                 npc:SetAngles(ply:GetAngles())
                 npc:Spawn()
                 npc:Activate()
                 
+                -- Make NPC temporarily invulnerable until possessed
+                npc:SetNoTarget(true)
+                npc._GSoulsSpawning = true -- Flag to prevent killing owner
                 npc.GSoulsOwner = ply
                 ply.GSoulsNPC = npc
+
+                -- Prevent collision with the player
+                npc:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
 
                 -- Prevent dispossessing unless dead
                 npc.CanDispossess = function(s, p) 
@@ -194,19 +312,105 @@ function GM:PlayerSpawn(ply)
                 end
 
                 -- Force possession with a slight delay
-                timer.Simple(0.1, function()
-                    if IsValid(npc) and IsValid(ply) then
+                timer.Simple(0.2, function()
+                    if IsValid(npc) and IsValid(ply) and ply:Alive() then
                         local res = npc:Possess(ply)
-                        if res != "ok" then
+                        if res == "ok" then
+                            -- Success!
+                            npc:SetNoTarget(false)
+                            
+                            -- Fix "Gravitate Back" Bug: Make player non-physical and sync position manually
+                            -- We avoid SetParent as it causes rotation feedback loops (walking in circles)
+                            ply:SetMoveType(MOVETYPE_NONE)
+                            ply:SetNotSolid(true)
+                            ply:SetCollisionGroup(COLLISION_GROUP_IN_VEHICLE)
+                            
+                            -- Create a timer-based sync to ensure the player entity follows the NPC on the server
+                            local timerID = "GSouls_Sync_" .. ply:SteamID64()
+                            timer.Create(timerID, 0.1, 0, function()
+                                if IsValid(ply) and IsValid(npc) and ply:Alive() and ply:GetNW2Entity("DrGBasePossessing") == npc then
+                                    ply:SetPos(npc:GetPos())
+                                else
+                                    timer.Remove(timerID)
+                                end
+                            end)
+                            
+                            -- Keep spawning flag for a short duration to ensure stability
+                            timer.Simple(1.5, function()
+                                if IsValid(npc) then 
+                                    npc._GSoulsSpawning = false 
+                                    npc:SetCollisionGroup(COLLISION_GROUP_NPC)
+                                end
+                                if IsValid(ply) then 
+                                    ply._GSoulsSpawning = false 
+                                end
+                            end)
+                            
+                            -- Use coroutine to ensure spawn animation plays fully
+                            npc:CallInCoroutine(function(s)
+                                s:PlaySequenceAndWait("spawn")
+                            end)
+                            
+                            -- Freeze player movement during spawn animation
+                            if ply.Lock then ply:Lock() end
+                            timer.Simple(4.5, function() -- Duration of the spawn animation
+                                if IsValid(ply) then ply:UnLock() end
+                            end)
+                        else
                             print("[GSouls] Possession failed: " .. tostring(res))
+                            -- Try one more time if it failed and player is still alive
+                            timer.Simple(0.5, function()
+                                if IsValid(npc) and IsValid(ply) and ply:Alive() and not IsValid(ply:GetNW2Entity("DrGBasePossessing")) then
+                                    local res2 = npc:Possess(ply)
+                                    if res2 == "ok" then
+                                        npc:SetNoTarget(false)
+                                        
+                                        -- Fix "Gravitate Back" Bug: Make player non-physical and sync position manually
+                                        ply:SetMoveType(MOVETYPE_NONE)
+                                        ply:SetNotSolid(true)
+                                        ply:SetCollisionGroup(COLLISION_GROUP_IN_VEHICLE)
+
+                                        local timerID = "GSouls_Sync_" .. ply:SteamID64()
+                                        timer.Create(timerID, 0.1, 0, function()
+                                            if IsValid(ply) and IsValid(npc) and ply:Alive() and ply:GetNW2Entity("DrGBasePossessing") == npc then
+                                                ply:SetPos(npc:GetPos())
+                                            else
+                                                timer.Remove(timerID)
+                                            end
+                                        end)
+
+                                        timer.Simple(1, function()
+                                            if IsValid(ply) then 
+                                                ply._GSoulsSpawning = false 
+                                            end
+                                            if IsValid(npc) then 
+                                                npc._GSoulsSpawning = false 
+                                                npc:SetCollisionGroup(COLLISION_GROUP_NPC)
+                                            end
+                                        end)
+                                        npc:PlaySequence("spawn")
+                                    else
+                                        -- Total failure, clean up
+                                        ply._GSoulsSpawning = false
+                                        timer.Remove("GSouls_Sync_" .. ply:SteamID64())
+                                        ply:SetMoveType(MOVETYPE_WALK)
+                                        ply:SetNotSolid(false)
+                                        ply:SetCollisionGroup(COLLISION_GROUP_PLAYER)
+                                        npc:Remove()
+                                    end
+                                end
+                            end)
                         end
+                    elseif IsValid(ply) then
+                        ply._GSoulsSpawning = false
+                        ply:SetCollisionGroup(COLLISION_GROUP_PLAYER)
                     end
                 end)
 
                 -- Link death: If NPC dies, player dies
                 local oldOnKilled = npc.OnKilled
                 npc.OnKilled = function(s, dmg)
-                    if IsValid(s.GSoulsOwner) and s.GSoulsOwner:Alive() then
+                    if IsValid(s.GSoulsOwner) and s.GSoulsOwner:Alive() and not s.GSoulsOwner._GSoulsSpawning and not s._GSoulsSpawning then
                         s.GSoulsOwner._GSoulsDying = true
                         
                         -- Set spectator mode to NPC
@@ -254,16 +458,44 @@ function GM:PlayerSpawn(ply)
             end
         else
             ply:SetModel(classData.Model or "models/player/kleiner.mdl")
+            ply._GSoulsSpawning = false
         end
     end
 end
 
 -- Override to prevent Gmod ragdoll and track death time
 function GM:DoPlayerDeath(ply, attacker, dmginfo)
-    if ply._GSoulsInMenu then return end
+    if ply._GSoulsInMenu or ply._GSoulsDeathTime or ply._GSoulsSpawning then return end
     
     ply:AddDeaths(1)
     ply._GSoulsDeathTime = CurTime()
+    
+    -- Handle Soul Loss
+    local souls = tonumber(ply:GetPData("GSoulsSouls", 0))
+    if souls > 0 then
+        -- Drop Souls Entity
+        local lostSouls = ents.Create("gsouls_lost_souls")
+        if IsValid(lostSouls) then
+            lostSouls:SetPos(ply:GetPos() + Vector(0, 0, 20))
+            lostSouls:SetSouls(souls)
+            lostSouls:SetSoulOwner(ply)
+            lostSouls:Spawn()
+            
+            -- Remove any previous lost souls for this player
+            if IsValid(ply.GSoulsLostEntity) then
+                ply.GSoulsLostEntity:Remove()
+            end
+            ply.GSoulsLostEntity = lostSouls
+        end
+
+        -- Reset Souls
+        ply:SetPData("GSoulsSouls", 0)
+        ply:SetNWInt("GSoulsSouls", 0)
+        
+        net.Start("gsouls_loss_souls")
+            net.WriteInt(0, 32)
+        net.Send(ply)
+    end
     
     if IsValid(attacker) and attacker:IsPlayer() then
         if attacker == ply then attacker:AddFrags(-1) else attacker:AddFrags(1) end
@@ -295,8 +527,15 @@ function GM:PlayerDeathThink(ply)
     end
 
     -- If we are in the middle of a death animation/screen
-    if ply._GSoulsDeathTime and CurTime() < ply._GSoulsDeathTime + 6 then
+    -- Souls death screen is 6s, plus 1s extra black screen delay = 7s total
+    if ply._GSoulsDeathTime and CurTime() < ply._GSoulsDeathTime + 7 then
         return false
+    end
+
+    -- Force respawn after the delay
+    if ply._GSoulsDeathTime and CurTime() >= ply._GSoulsDeathTime + 7 then
+        ply:Spawn()
+        return true
     end
     
     -- If we are loading a character, don't respawn yet
@@ -304,7 +543,16 @@ function GM:PlayerDeathThink(ply)
         return false
     end
 
+    -- Return true to allow the engine to respawn the player
     return true
+end
+
+function GM:EntityTakeDamage(target, dmginfo)
+    -- Prevent damage to player while they are spawning/possessing
+    if target:IsPlayer() and target._GSoulsSpawning then
+        dmginfo:SetDamage(0)
+        return true
+    end
 end
 
 -- Cleanup on disconnect

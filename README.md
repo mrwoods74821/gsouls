@@ -1,6 +1,6 @@
 # gsouls - Dark Souls Gamemode for Garry's Mod
 
-**Version: 0.1.1**
+**Version: 0.2**
 
 A complete Dark Souls-inspired RPG gamemode for Garry's Mod featuring character selection, leveling, combat, and cooperative boss battles.
 
@@ -18,6 +18,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Character Selection**: Choose from various starting classes with unique stats and equipment.
 - **Leveling System**: Earn XP from combat to increase your attributes.
 - **Combat**: Challenging encounters with random NPCs and scripted boss battles.
+- **Lock On System**: Ability to lock onto enemies for focused combat, mirroring the mechanics of Souls games.
 - **Cooperative Play**: Team up with other players to tackle difficult bosses.
 - **Economy**: Earn in-game currency through gameplay or via affordable microtransactions to unlock new characters.
 - **Prestige System**: Reset your progress to gain permanent bonuses, such as additional Estus Flask charges.
@@ -58,9 +59,11 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 ### HUD Elements
 - [x] Health and Stamina bars (Dark Souls style).
 - [x] Soul/Currency counter.
+    - Souls death drop, can be picked up.
 - [x] Estus Flask counter and item slot.
 - [ ] Level and Class display.
 - [x] "YOU DIED" death screen.
+- [x] Basic respawning system.
 - [x] Custom Chatbox (Global, Local, Guild, and Commands).
 
 ### Phase 2: Character & Stats
@@ -71,6 +74,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 
 ### Phase 3: Combat & NPCs
 - [x] Implement DrGBase integration for combat mechanics.
+- [ ] Implement a Lock On system for focused combat.
 - [ ] Create a system for spawning random DrGBase-powered NPCs.
 - [ ] Design and implement the first set of DrGBase boss battles.
 - [x] Implement NPC possession logic for specific character classes.

@@ -5,7 +5,7 @@ DeriveGamemode("sandbox")
 
 -- Global GSouls Table
 GSouls = GSouls or {}
-GSouls.Version = "0.1.1"
+GSouls.Version = "0.2"
 
 -- Load the core loader
 if SERVER then AddCSLuaFile("sh_loader.lua") end
