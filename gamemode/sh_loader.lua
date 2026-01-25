@@ -27,16 +27,26 @@ LoadFile("core/sv_chat.lua", "server")
 -- Register Entities
 if SERVER then
     AddCSLuaFile("entities/gsouls_lost_souls/shared.lua")
+    AddCSLuaFile("entities/gsouls_bonfire/shared.lua")
 end
+
+-- Lost Souls
 ENT = {}
 include("entities/gsouls_lost_souls/shared.lua")
 scripted_ents.Register(ENT, "gsouls_lost_souls")
+ENT = nil
+
+-- Bonfire
+ENT = {}
+include("entities/gsouls_bonfire/shared.lua")
+scripted_ents.Register(ENT, "gsouls_bonfire")
 ENT = nil
 
 -- 2. Modules
 LoadFile("modules/classes/sh_classes.lua", "shared")
 LoadFile("modules/ui/cl_menu.lua", "client")
 LoadFile("modules/ui/cl_soulscounter.lua", "client")
+LoadFile("modules/ui/cl_bonfire.lua", "client")
 LoadFile("modules/ui/cl_chatbox.lua", "client")
 LoadFile("modules/ui/cl_tabmenu.lua", "client")
 

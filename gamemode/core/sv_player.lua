@@ -11,13 +11,10 @@ util.AddNetworkString("gsouls_gain_souls")
 util.AddNetworkString("gsouls_loss_souls")
 util.AddNetworkString("gsouls_retrieve_souls")
 util.AddNetworkString("gsouls_interact")
+util.AddNetworkString("gsouls_bonfire_menu")
 
 net.Receive("gsouls_interact", function(len, ply)
     print("[GSouls] Received interact message from " .. ply:Nick())
-    
-    -- Find the nearest lost souls entity owned by this player
-    local lostSouls = nil
-    local minDist = 40000 -- 200 units squared
     
     -- Get player position or NPC position if possessing
     local pos = ply:GetPos()
@@ -25,12 +22,21 @@ net.Receive("gsouls_interact", function(len, ply)
         pos = ply.GSoulsNPC:GetPos()
     end
 
+    -- 1. Priority: Check if already resting (any interact button breaks rest)
+    if ply:GetNWBool("GSoulsResting", false) then
+        ply:GSouls_StopResting()
+        return
+    end
+
+    -- 2. Check for nearest lost souls entity owned by this player
+    local lostSouls = nil
+    local minDistSouls = 40000 -- 200 units squared
+    
     for _, ent in ipairs(ents.FindByClass("gsouls_lost_souls")) do
         if ent:GetSoulOwner() == ply then
             local dist = ent:GetPos():DistToSqr(pos)
-            print("[GSouls] Checking soul entity. Distance: " .. math.sqrt(dist))
-            if dist < minDist then
-                minDist = dist
+            if dist < minDistSouls then
+                minDistSouls = dist
                 lostSouls = ent
             end
         end
@@ -62,8 +68,100 @@ net.Receive("gsouls_interact", function(len, ply)
             ply.GSoulsLostEntity = nil
         end
         lostSouls:Remove()
-    else
-        print("[GSouls] No valid soul entity found within range.")
+        return -- Handled
+    end
+
+    -- 3. Check for nearest Bonfire
+    local bonfire = nil
+    local minDistBonfire = 10000 -- 100 units squared
+    
+    for _, ent in ipairs(ents.FindByClass("gsouls_bonfire")) do
+        local dist = ent:GetPos():DistToSqr(pos)
+        if dist < minDistBonfire then
+            minDistBonfire = dist
+            bonfire = ent
+        end
+    end
+
+    if IsValid(bonfire) then
+        if not bonfire:GetIsLit() then
+            bonfire:Light(ply)
+        else
+            bonfire:Rest(ply)
+        end
+        return -- Handled
+    end
+
+    print("[GSouls] No valid interactable found within range.")
+end)
+
+-- Resting Logic
+local PLAYER = debug.getregistry().Player
+
+function PLAYER:GSouls_StartResting(bonfire)
+    if self:GetNWBool("GSoulsResting", false) then return end
+    
+    self:SetNWBool("GSoulsResting", true)
+    self:SetNWEntity("GSoulsRestingAt", bonfire)
+    
+    -- Freeze the player entity
+    self:Lock()
+    
+    -- Sync orientation immediately
+    if IsValid(self.GSoulsNPC) then
+        self.GSoulsNPC:SetAbsVelocity(Vector(0,0,0))
+        if self.GSoulsNPC.loco then self.GSoulsNPC.loco:SetDesiredSpeed(0) end
+        
+        local dir = (bonfire:GetPos() - self.GSoulsNPC:GetPos()):Angle()
+        dir.p = 0
+        self.GSoulsNPC:SetAngles(dir)
+        self:SetEyeAngles(dir)
+    end
+
+    net.Start("gsouls_bonfire_menu")
+        net.WriteBool(true)
+    net.Send(self)
+
+    -- Create a server-side think loop to keep the NPC looking at the bonfire
+    -- and check for movement keys to break the rest
+    local timerID = "GSouls_Resting_" .. self:SteamID64()
+    timer.Create(timerID, 0.1, 0, function()
+        if not IsValid(self) or not self:GetNWBool("GSoulsResting", false) or not IsValid(bonfire) then
+            timer.Remove(timerID)
+            return
+        end
+
+        -- Keep the NPC oriented towards the fire (DrGBase NPCs often try to turn)
+        if IsValid(self.GSoulsNPC) then
+            local dir = (bonfire:GetPos() - self.GSoulsNPC:GetPos()):Angle()
+            dir.p = 0
+            self.GSoulsNPC:SetAngles(dir)
+        end
+    end)
+end
+
+function PLAYER:GSouls_StopResting()
+    if not self:GetNWBool("GSoulsResting", false) then return end
+    
+    self:SetNWBool("GSoulsResting", false)
+    self:SetNWEntity("GSoulsRestingAt", NULL)
+    
+    self:UnLock()
+    timer.Remove("GSouls_Resting_" .. self:SteamID64())
+
+    net.Start("gsouls_bonfire_menu")
+        net.WriteBool(false)
+    net.Send(self)
+end
+
+-- Use StartCommand to detect "Intention to move" to break rest
+-- This is more reliable than SetupMove when the player is Locked
+hook.Add("StartCommand", "GSouls_Bonfire_BreakRest", function(ply, cmd)
+    if ply:GetNWBool("GSoulsResting", false) then
+        -- If any movement key is pressed, stop resting
+        if cmd:GetForwardMove() != 0 or cmd:GetSideMove() != 0 or cmd:GetUpMove() != 0 then
+            ply:GSouls_StopResting()
+        end
     end
 end)
 
