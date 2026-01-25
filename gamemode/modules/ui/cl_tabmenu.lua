@@ -31,14 +31,21 @@ surface.CreateFont("SoulsTabStatVal", {
 
 surface.CreateFont("SoulsTabSmall", {
     font = "OptimusPrinceps",
-    size = ScreenScale(8),
+    size = ScreenScale(7),
     weight = 400,
     antialias = true,
 })
 
 local tabMenu = nil
-local showScoreboard = false
+local currentTab = "inventory"
 local _nextToggle = 0
+
+-- Assets
+local btnMat = Material("gsouls/gsouls-button.png", "smooth")
+local goldCol = Color(230, 180, 60)
+local silverCol = Color(150, 150, 150)
+local hoverCol = Color(235, 120, 30)
+local lineCol = Color(60, 60, 60, 255)
 
 local function CreateTabMenu()
     if IsValid(tabMenu) then tabMenu:Remove() end
@@ -47,303 +54,91 @@ local function CreateTabMenu()
     local scale = scrH / 1080
     
     tabMenu = vgui.Create("DFrame")
-    tabMenu:SetSize(scrW * 0.85, scrH * 0.75)
+    tabMenu:SetSize(scrW * 0.85, scrH * 0.85)
     tabMenu:Center()
     tabMenu:SetTitle("")
     tabMenu:ShowCloseButton(false)
     tabMenu:SetDraggable(false)
     tabMenu:MakePopup()
     
-    -- Prevent immediate closing
     tabMenu._NextTabPress = CurTime() + 0.5
     
-    -- Reset state
-    showScoreboard = false
-
-    local bgMat = Material("vgui/gradient-u")
-    local btnMat = Material("gsouls/gsouls-button.png", "smooth")
-    local lineCol = Color(60, 60, 60, 255)
-    local goldCol = Color(230, 180, 60)
-    local silverCol = Color(150, 150, 150)
-    local hoverCol = Color(235, 120, 30)
-
     function tabMenu:Paint(w, h)
-        -- Main dark background
         surface.SetDrawColor(5, 5, 5, 250)
         surface.DrawRect(0, 0, w, h)
-        
-        -- Top bar background
         surface.SetDrawColor(20, 20, 20, 255)
         surface.DrawRect(0, 0, w, 60 * scale)
-        
-        -- Subtle gradient for depth
-        surface.SetMaterial(bgMat)
         surface.SetDrawColor(15, 15, 15, 200)
-        surface.DrawTexturedRect(0, 60 * scale, w, h - 60 * scale)
-
-        -- Top border line
+        surface.DrawRect(0, 60 * scale, w, h - 60 * scale)
         surface.SetDrawColor(lineCol)
         surface.DrawRect(0, 60 * scale, w, 2)
-        
-        -- Bottom border line
-        surface.DrawRect(0, h - 40 * scale, w, 2)
-
-        -- Corner accents (Souls style)
+        surface.DrawRect(0, h - 50 * scale, w, 2)
         surface.SetDrawColor(80, 80, 80, 255)
         local cs = 20 * scale
-        -- Top left
         surface.DrawRect(0, 0, cs, 2)
         surface.DrawRect(0, 0, 2, cs)
-        -- Top right
         surface.DrawRect(w - cs, 0, cs, 2)
         surface.DrawRect(w - 2, 0, 2, cs)
-        -- Bottom left
         surface.DrawRect(0, h - cs, 2, cs)
         surface.DrawRect(0, h - 2, cs, 2)
-        -- Bottom right
         surface.DrawRect(w - 2, h - cs, 2, cs)
         surface.DrawRect(w - cs, h - 2, cs, 2)
-
-        -- Background lines
         surface.SetDrawColor(30, 30, 30, 40)
         for i = 0, h, 40 * scale do
             surface.DrawRect(0, i, w, 1)
         end
-
-        -- Header text
-        draw.SimpleText("PLAYER STATUS", "SoulsTabTitle", 40 * scale, 30 * scale, silverCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        local title = "INVENTORY"
+        if currentTab == "status" then title = "PLAYER STATUS"
+        elseif currentTab == "scoreboard" then title = "WORLD STATUS" end
+        draw.SimpleText(title, "SoulsTabTitle", 40 * scale, 30 * scale, silverCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     local mainContent = vgui.Create("DPanel", tabMenu)
     mainContent:SetPos(0, 62 * scale)
-    mainContent:SetSize(tabMenu:GetWide(), tabMenu:GetTall() - 102 * scale)
+    mainContent:SetSize(tabMenu:GetWide(), tabMenu:GetTall() - 112 * scale)
     mainContent:SetPaintBackground(false)
+    tabMenu.Content = mainContent
 
-    -- Sub-container for layout
-    local contentSplit = vgui.Create("DPanel", mainContent)
-    contentSplit:Dock(FILL)
-    contentSplit:DockMargin(40 * scale, 20 * scale, 40 * scale, 20 * scale)
-    contentSplit:SetPaintBackground(false)
-
-    -- Left Side: Stats (Using reference image structure)
-    local statsArea = vgui.Create("DScrollPanel", contentSplit)
-    statsArea:SetWide(tabMenu:GetWide() * 0.4) -- Use tabMenu width for more reliable calculation
-    statsArea:Dock(LEFT)
-    
-    -- Hide scrollbar but keep functionality
-    local sbar = statsArea:GetVBar()
-    function sbar:Paint() end
-    function sbar.btnUp:Paint() end
-    function sbar.btnDown:Paint() end
-    function sbar.btnGrip:Paint() end
-
-    local function CreateSectionHeader(parent, text)
-        local header = parent:Add("DPanel")
-        header:Dock(TOP)
-        header:SetTall(40 * scale)
-        header:DockMargin(0, 10 * scale, 0, 5 * scale)
-        
-        function header:Paint(w, h)
-            draw.SimpleText(text:upper(), "SoulsTabHeader", 0, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 50)
-            surface.DrawRect(0, h - 2, w * 0.9, 1) -- Wider line
-        end
-        return header
-    end
-
-    local function CreateStatRow(parent, label, value, color)
-        local row = parent:Add("DPanel")
-        row:Dock(TOP)
-        row:SetTall(28 * scale)
-        row:SetPaintBackground(false)
-        
-        local lbl = vgui.Create("DLabel", row)
-        lbl:SetText(label)
-        lbl:SetFont("SoulsTabStatLabel")
-        lbl:SetTextColor(silverCol)
-        lbl:Dock(LEFT)
-        lbl:DockMargin(10 * scale, 0, 0, 0)
-        lbl:SizeToContents()
-        
-        local val = vgui.Create("DLabel", row)
-        val:SetText(tostring(value))
-        val:SetFont("SoulsTabStatVal")
-        val:SetTextColor(color or goldCol)
-        val:Dock(RIGHT)
-        val:DockMargin(0, 0, 30 * scale, 0) -- More margin to prevent overlap
-        val:SizeToContents()
-        
-        return row
-    end
-
-    local classID = LocalPlayer():GetNWString("GSoulsClass", "")
-    local classData = GSouls:GetClass(classID)
-    local stats = GSouls:GetPlayerStats(LocalPlayer())
-
-    -- 1. Player State
-    CreateSectionHeader(statsArea, "Player")
-    CreateStatRow(statsArea, "Level", LocalPlayer():GetNWInt("GSoulsLevel", 1))
-    CreateStatRow(statsArea, "Class", classData and classData.Name or "None")
-    CreateStatRow(statsArea, "Current Souls", string.Comma(LocalPlayer():GetNWInt("GSoulsSouls", 0)))
-    CreateStatRow(statsArea, "Current XP", string.Comma(LocalPlayer():GetNWInt("GSoulsXP", 0)))
-
-    -- 2. Vitals
-    CreateSectionHeader(statsArea, "Vitals")
-    local maxHP = LocalPlayer():GetMaxHealth()
-    local curHP = LocalPlayer():Health()
-    CreateStatRow(statsArea, "Health (HP)", curHP .. " / " .. maxHP, Color(255, 80, 80))
-    
-    CreateStatRow(statsArea, "Stamina", stats.Stamina, Color(80, 255, 80))
-    CreateStatRow(statsArea, "Estus Flasks", LocalPlayer():GetNWInt("GSoulsEstus", 2), Color(100, 200, 255))
-
-    -- 3. Attributes
-    CreateSectionHeader(statsArea, "Attributes")
-    for _, attr in ipairs(GSouls.Attributes) do
-        local val = LocalPlayer():GetNWInt("GSoulsAttr_" .. attr, 10)
-        CreateStatRow(statsArea, attr, val)
-    end
-
-    -- 4. Combat Statistics
-    CreateSectionHeader(statsArea, "Combat Statistics")
-    
-    local lesserKills = LocalPlayer():GetNWInt("GSoulsKillsLesser", 0)
-    local greaterKills = LocalPlayer():GetNWInt("GSoulsKillsGreater", 0)
-    local miniBossKills = LocalPlayer():GetNWInt("GSoulsKillsMiniBoss", 0)
-    local bossKills = LocalPlayer():GetNWInt("GSoulsKillsBoss", 0)
-    local playerKills = LocalPlayer():GetNWInt("GSoulsKillsPlayer", 0)
-    
-    local lesserDeaths = LocalPlayer():GetNWInt("GSoulsDeathsLesser", 0)
-    local greaterDeaths = LocalPlayer():GetNWInt("GSoulsDeathsGreater", 0)
-    local miniBossDeaths = LocalPlayer():GetNWInt("GSoulsDeathsMiniBoss", 0)
-    local bossDeaths = LocalPlayer():GetNWInt("GSoulsDeathsBoss", 0)
-    local playerDeaths = LocalPlayer():GetNWInt("GSoulsDeathsPlayer", 0)
-    
-    local soulsLostTotal = LocalPlayer():GetNWInt("GSoulsSoulsLost", 0)
-    
-    CreateStatRow(statsArea, "Total Souls Lost", string.Comma(soulsLostTotal), Color(200, 100, 255))
-    
-    -- Kills
-    CreateStatRow(statsArea, "Lesser Kills", lesserKills)
-    CreateStatRow(statsArea, "Greater Kills", greaterKills, Color(255, 200, 100))
-    CreateStatRow(statsArea, "Mini Boss Kills", miniBossKills, Color(255, 150, 80))
-    CreateStatRow(statsArea, "Boss Kills", bossKills, Color(255, 100, 100))
-    CreateStatRow(statsArea, "Player Kills", playerKills, Color(255, 50, 50))
-    
-    -- Deaths
-    CreateStatRow(statsArea, "Deaths to Lesser", lesserDeaths)
-    CreateStatRow(statsArea, "Deaths to Greater", greaterDeaths, Color(255, 200, 100))
-    CreateStatRow(statsArea, "Deaths to Mini Boss", miniBossDeaths, Color(255, 150, 80))
-    CreateStatRow(statsArea, "Deaths to Boss", bossDeaths, Color(255, 100, 100))
-    CreateStatRow(statsArea, "Deaths to Players", playerDeaths, Color(255, 50, 50))
-
-    -- Right Side: 3D Model View (Adjusted for better framing)
-    local modelArea = vgui.Create("DModelPanel", contentSplit)
-    modelArea:Dock(FILL)
-    modelArea:DockMargin(20 * scale, 0, 0, 0)
-    
-    if classData then
-        modelArea:SetModel(classData.Model or "models/player/kleiner.mdl")
-    else
-        modelArea:SetModel(LocalPlayer():GetModel())
-    end
-    
-    modelArea:SetFOV(42)
-    modelArea:SetCamPos(Vector(135, 0, 38)) -- Moved closer (150 -> 130) for a slightly larger model
-    modelArea:SetLookAt(Vector(0, 0, 32))
-    
-    -- High-contrast lighting for Souls look
-    modelArea:SetDirectionalLight(BOX_TOP, Color(200, 200, 200))
-    modelArea:SetDirectionalLight(BOX_FRONT, Color(255, 230, 180)) -- Warm front light
-    modelArea:SetDirectionalLight(BOX_RIGHT, Color(50, 50, 150)) -- Blue rim light
-    modelArea:SetAmbientLight(Color(20, 20, 20))
-
-    function modelArea:LayoutEntity(ent)
-        ent:SetSequence(ent:LookupSequence("idle") or 0)
-        self:RunAnimation()
-    end
-
-    -- Footer: Hints and Scoreboard Button
     local footer = vgui.Create("DPanel", tabMenu)
-    footer:SetPos(0, tabMenu:GetTall() - 40 * scale)
-    footer:SetSize(tabMenu:GetWide(), 40 * scale)
+    footer:SetPos(0, tabMenu:GetTall() - 50 * scale)
+    footer:SetSize(tabMenu:GetWide(), 50 * scale)
     footer:SetPaintBackground(false)
 
-    local function CreateTabButton(text, callback)
+    local function CreateTabButton(text, tabId)
         local btn = vgui.Create("DButton", footer)
         btn:SetText("")
         btn:Dock(LEFT)
-        btn:SetWide(260 * scale)
+        btn:SetWide(200 * scale)
         btn:DockMargin(40 * scale, 5 * scale, 0, 5 * scale)
-        
         function btn:Paint(w, h)
+            local isActive = currentTab == tabId
             local hovered = self:IsHovered()
-            local col = hovered and goldCol or silverCol
-            
-            if hovered then
+            local col = (isActive or hovered) and goldCol or silverCol
+            if isActive or hovered then
                 surface.SetMaterial(btnMat)
-                surface.SetDrawColor(hoverCol.r, hoverCol.g, hoverCol.b, 120)
-                
-                -- Draw button material (standardizing width to match main menu look)
-                local idealW = math.max(w, 450 * scale)
+                surface.SetDrawColor(hoverCol.r, hoverCol.g, hoverCol.b, isActive and 180 or 100)
+                local idealW = math.max(w, 350 * scale)
                 surface.DrawTexturedRect(w/2 - idealW/2, 0, idealW, h)
-
-                -- Selection glow
-                for i = 1, 3 do
-                    draw.SimpleText(text:upper(), "SoulsTabSmall", w/2, h/2, Color(col.r, col.g, col.b, 15 / i), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                for i = 1, 2 do
+                    draw.SimpleText(text:upper(), "SoulsTabSmall", w/2, h/2, Color(col.r, col.g, col.b, 20 / i), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 end
             end
-            
             draw.SimpleText(text:upper(), "SoulsTabSmall", w/2, h/2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
-        
-        function btn:OnCursorEntered()
-            LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
-        end
-        
+        function btn:OnCursorEntered() LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1) end
         btn.DoClick = function()
+            if currentTab == tabId then return end
+            currentTab = tabId
             LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
-            callback()
+            tabMenu:SwitchTab(tabId)
         end
         return btn
     end
 
-    local scoreBtn
-    scoreBtn = CreateTabButton("View Scoreboard", function()
-        showScoreboard = not showScoreboard
-        if showScoreboard then
-            mainContent:SetVisible(false)
-            tabMenu.Scoreboard:SetVisible(true)
-            tabMenu:RefreshScoreboard()
-            scoreBtn._Text = "Back to Status"
-        else
-            mainContent:SetVisible(true)
-            tabMenu.Scoreboard:SetVisible(false)
-            scoreBtn._Text = "View Scoreboard"
-        end
-    end)
-    scoreBtn._Text = "View Scoreboard"
-    
-    function scoreBtn:Paint(w, h)
-        local hovered = self:IsHovered()
-        local col = hovered and goldCol or silverCol
-        local text = self._Text:upper()
-        
-        if hovered then
-            surface.SetMaterial(btnMat)
-            surface.SetDrawColor(hoverCol.r, hoverCol.g, hoverCol.b, 120)
-            
-            local idealW = math.max(w, 450 * scale)
-            surface.DrawTexturedRect(w/2 - idealW/2, 0, idealW, h)
+    CreateTabButton("Inventory", "inventory")
+    CreateTabButton("Status", "status")
+    CreateTabButton("Scoreboard", "scoreboard")
 
-            for i = 1, 3 do
-                draw.SimpleText(text, "SoulsTabSmall", w/2, h/2, Color(col.r, col.g, col.b, 15 / i), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-            end
-        end
-        
-        draw.SimpleText(text, "SoulsTabSmall", w/2, h/2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    end
-
-    -- Hint Text (Souls style)
     local hint = vgui.Create("DLabel", footer)
     hint:SetText("CLOSE: TAB")
     hint:SetFont("SoulsTabSmall")
@@ -352,130 +147,396 @@ local function CreateTabMenu()
     hint:DockMargin(0, 0, 40 * scale, 0)
     hint:SizeToContents()
 
-    -- Scoreboard Area
-    local scoreboard = vgui.Create("DPanel", tabMenu)
-    scoreboard:SetPos(0, 62 * scale)
-    scoreboard:SetSize(tabMenu:GetWide(), tabMenu:GetTall() - 102 * scale)
-    scoreboard:SetPaintBackground(false)
-    scoreboard:SetVisible(false)
-    tabMenu.Scoreboard = scoreboard
+    function tabMenu:SwitchTab(tabId)
+        self.Content:Clear()
+        if tabId == "inventory" then GSouls:CreateInventoryView(self.Content)
+        elseif tabId == "status" then GSouls:CreateStatusView(self.Content)
+        elseif tabId == "scoreboard" then GSouls:CreateScoreboardView(self.Content) end
+    end
+    tabMenu:SwitchTab(currentTab)
+end
 
-    local scoreContainer = vgui.Create("DPanel", scoreboard)
+function GSouls:CreateInventoryView(parent)
+    local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
+    
+    local contentSplit = vgui.Create("DPanel", parent)
+    contentSplit:Dock(FILL)
+    contentSplit:DockMargin(40 * scale, 10 * scale, 40 * scale, 10 * scale)
+    contentSplit:SetPaintBackground(false)
+
+    local statusArea = vgui.Create("DPanel", contentSplit)
+    statusArea:Dock(RIGHT)
+    statusArea:SetWide(parent:GetWide() * 0.38)
+    statusArea:DockMargin(30 * scale, 0, 0, 0)
+    
+    function statusArea:Paint(w, h)
+        local alpha = parent:GetParent():GetAlpha() / 255
+        surface.SetDrawColor(8, 8, 8, 250 * alpha)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(45, 45, 45, 255 * alpha)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        local cs = 15 * scale
+        surface.SetDrawColor(70, 70, 70, 255 * alpha)
+        surface.DrawRect(0, 0, cs, 2)
+        surface.DrawRect(0, 0, 2, cs)
+        surface.DrawRect(w - cs, 0, cs, 2)
+        surface.DrawRect(w - 2, 0, 2, cs)
+        surface.DrawRect(0, h - 2, cs, 2)
+        surface.DrawRect(0, h - cs, 2, cs)
+        surface.DrawRect(w - cs, h - 2, cs, 2)
+        surface.DrawRect(w - 2, h - cs, 2, cs)
+    end
+
+    local statsScroll = vgui.Create("DScrollPanel", statusArea)
+    statsScroll:Dock(FILL)
+    statsScroll:DockMargin(10 * scale, 10 * scale, 10 * scale, 10 * scale)
+    local sbar = statsScroll:GetVBar()
+    function sbar:Paint() end
+    function sbar.btnUp:Paint() end
+    function sbar.btnDown:Paint() end
+    function sbar.btnGrip:Paint() end
+
+    local function CreateSectionHeader(p, text)
+        local header = p:Add("DPanel")
+        header:Dock(TOP)
+        header:SetTall(40 * scale)
+        header:DockMargin(0, 5 * scale, 0, 5 * scale)
+        function header:Paint(w, h)
+            draw.SimpleText(text:upper(), "SoulsTabHeader", 15 * scale, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 50)
+            surface.DrawRect(15 * scale, h - 2, w - 30 * scale, 1)
+        end
+    end
+
+    local function CreateStatRow(p, label, value, color)
+        local row = p:Add("DPanel")
+        row:Dock(TOP)
+        row:SetTall(24 * scale)
+        row:SetPaintBackground(false)
+        local lbl = vgui.Create("DLabel", row)
+        lbl:SetText(label)
+        lbl:SetFont("SoulsTabStatLabel")
+        lbl:SetTextColor(silverCol)
+        lbl:Dock(LEFT)
+        lbl:SizeToContents()
+        lbl:DockMargin(25 * scale, 0, 0, 0)
+        local val = vgui.Create("DLabel", row)
+        val:SetText(tostring(value))
+        val:SetFont("SoulsTabStatVal")
+        val:SetTextColor(color or goldCol)
+        val:Dock(RIGHT)
+        val:DockMargin(0, 0, 25 * scale, 0)
+        val:SizeToContents()
+    end
+
+    local classID = LocalPlayer():GetNWString("GSoulsClass", "")
+    local classData = GSouls:GetClass(classID)
+    local stats = GSouls:GetPlayerStats(LocalPlayer())
+
+    local nickHeader = statsScroll:Add("DPanel")
+    nickHeader:Dock(TOP)
+    nickHeader:SetTall(45 * scale)
+    nickHeader:SetPaintBackground(false)
+    function nickHeader:Paint(w, h) draw.SimpleText(LocalPlayer():Nick():upper(), "SoulsTabHeader", w/2, h/2, silverCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER) end
+
+    CreateSectionHeader(statsScroll, "Player")
+    CreateStatRow(statsScroll, "Level", LocalPlayer():GetNWInt("GSoulsLevel", 1))
+    CreateStatRow(statsScroll, "Souls", string.Comma(LocalPlayer():GetNWInt("GSoulsSouls", 0)))
+    CreateStatRow(statsScroll, "Class", classData and classData.Name or "None")
+    CreateStatRow(statsScroll, "Experience", string.Comma(LocalPlayer():GetNWInt("GSoulsXP", 0)))
+    CreateSectionHeader(statsScroll, "Vitals")
+    CreateStatRow(statsScroll, "Health (HP)", LocalPlayer():Health() .. " / " .. LocalPlayer():GetMaxHealth(), Color(255, 80, 80))
+    CreateStatRow(statsScroll, "Stamina", stats.Stamina, Color(80, 255, 80))
+    CreateStatRow(statsScroll, "Estus Flasks", LocalPlayer():GetNWInt("GSoulsEstus", 2), Color(100, 200, 255))
+    CreateSectionHeader(statsScroll, "Attributes")
+    for _, attr in ipairs(GSouls.Attributes) do CreateStatRow(statsScroll, attr, LocalPlayer():GetNWInt("GSoulsAttr_" .. attr, 10)) end
+
+    local leftArea = vgui.Create("DPanel", contentSplit)
+    leftArea:Dock(FILL)
+    leftArea:SetPaintBackground(false)
+
+    local infoPanel = vgui.Create("DPanel", leftArea)
+    infoPanel:Dock(BOTTOM)
+    infoPanel:SetTall(80 * scale)
+    infoPanel:SetPaintBackground(false)
+
+    local itemNameLabel = vgui.Create("DLabel", infoPanel)
+    itemNameLabel:SetText("EQUIPMENT")
+    itemNameLabel:SetFont("SoulsTabHeader")
+    itemNameLabel:SetTextColor(silverCol)
+    itemNameLabel:Dock(TOP)
+    itemNameLabel:SetTall(35 * scale)
+    itemNameLabel:DockMargin(0, 5 * scale, 0, 0)
+
+    local itemTypeLabel = vgui.Create("DLabel", infoPanel)
+    itemTypeLabel:SetText("SELECT AN ITEM SLOT")
+    itemTypeLabel:SetFont("SoulsTabSmall")
+    itemTypeLabel:SetTextColor(Color(100, 100, 100))
+    itemTypeLabel:Dock(TOP)
+    itemTypeLabel:SetTall(20 * scale)
+    itemTypeLabel:DockMargin(0, 2 * scale, 0, 0)
+
+    local function CreateEquipSlot(p, name, x, y, size, category)
+        local slot = vgui.Create("DPanel", p)
+        slot:SetSize(size, size)
+        slot:SetPos(x, y)
+        function slot:Paint(w, h)
+            local hovered = self:IsHovered()
+            local alpha = parent:GetParent():GetAlpha() / 255
+            if hovered then
+                surface.SetDrawColor(180, 60, 40, 100 * alpha)
+                surface.DrawRect(0, 0, w, h)
+                surface.SetDrawColor(180, 60, 40, 255 * alpha)
+                surface.DrawOutlinedRect(0, 0, w, h, 2)
+            else
+                surface.SetDrawColor(12, 12, 12, 230 * alpha)
+                surface.DrawRect(0, 0, w, h)
+                surface.SetDrawColor(40, 40, 40, 200 * alpha)
+                surface.DrawOutlinedRect(0, 0, w, h, 1)
+            end
+            surface.SetDrawColor(25, 25, 25, 180 * alpha)
+            draw.NoTexture()
+            local poly = {}
+            local sides = 12
+            local radius = w * 0.42
+            for i = 0, sides do
+                local ang = math.rad(i / sides * 360)
+                table.insert(poly, { x = w/2 + math.cos(ang) * radius, y = h/2 + math.sin(ang) * (radius * 0.35) + (h * 0.28) })
+            end
+            surface.DrawPoly(poly)
+        end
+        slot.OnCursorEntered = function()
+            LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
+            itemNameLabel:SetText("EMPTY " .. category:upper())
+            itemTypeLabel:SetText(category:upper())
+            itemNameLabel:SetTextColor(Color(220, 220, 220))
+        end
+        slot.OnCursorExited = function()
+            itemNameLabel:SetText("EQUIPMENT")
+            itemTypeLabel:SetText("SELECT AN ITEM SLOT")
+            itemNameLabel:SetTextColor(silverCol)
+        end
+        return slot
+    end
+
+    local slotSize = 90 * scale
+    local spacing = 8 * scale
+    local itemRows = 4
+    local itemCols = 9
+    
+    local gridContainer = vgui.Create("DPanel", leftArea)
+    gridContainer:Dock(FILL)
+    gridContainer:SetPaintBackground(false)
+
+    local supportArea = vgui.Create("DPanel", gridContainer)
+    supportArea:Dock(FILL)
+    supportArea:SetPaintBackground(false)
+
+    -- Row 1: Estus + 3 Quick Items
+    local row1Y = 20 * scale
+    CreateEquipSlot(supportArea, "ESTUS", 0, row1Y, slotSize, "Quick Item")
+    for i = 1, 3 do
+        CreateEquipSlot(supportArea, "QUICK ITEM " .. i, i * (slotSize + spacing), row1Y, slotSize, "Quick Item")
+    end
+
+    -- Divider 1
+    local hDiv1 = vgui.Create("DPanel", supportArea)
+    hDiv1:SetSize(slotSize * itemCols + spacing * (itemCols - 1), 2)
+    hDiv1:SetPos(0, row1Y + slotSize + 10 * scale)
+    function hDiv1:Paint(w, h) surface.SetDrawColor(lineCol) surface.DrawRect(0, 0, w, h) end
+
+    -- Row 2: Regular Items (5 rows of 9)
+    local itemYBase = row1Y + slotSize + 20 * scale
+    for r = 0, itemRows - 1 do
+        local rowY = itemYBase + r * (slotSize + spacing)
+        for c = 1, itemCols do
+            local itemIndex = r * itemCols + c
+            CreateEquipSlot(supportArea, "ITEM " .. itemIndex, (c-1) * (slotSize + spacing), rowY, slotSize, "Item")
+        end
+    end
+
+    -- Divider 2
+    local itemsTotalHeight = itemRows * slotSize + (itemRows - 1) * spacing
+    local hDiv2 = vgui.Create("DPanel", supportArea)
+    hDiv2:SetSize(slotSize * itemCols + spacing * (itemCols - 1), 2)
+    hDiv2:SetPos(0, itemYBase + itemsTotalHeight + 10 * scale)
+    function hDiv2:Paint(w, h) surface.SetDrawColor(lineCol) surface.DrawRect(0, 0, w, h) end
+
+    -- Row 3: Rings & Talismans
+    local ringY = itemYBase + itemsTotalHeight + 20 * scale
+    for i = 1, 2 do
+        CreateEquipSlot(supportArea, "RING " .. i, (i - 1) * (slotSize + spacing), ringY, slotSize, "Ring")
+    end
+    for i = 1, 2 do
+        CreateEquipSlot(supportArea, "TALISMAN " .. i, (i + 1) * (slotSize + spacing), ringY, slotSize, "Talisman")
+    end
+end
+
+function GSouls:CreateStatusView(parent)
+    local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
+    local contentSplit = vgui.Create("DPanel", parent)
+    contentSplit:Dock(FILL)
+    contentSplit:DockMargin(40 * scale, 20 * scale, 40 * scale, 20 * scale)
+    contentSplit:SetPaintBackground(false)
+    local statsArea = vgui.Create("DScrollPanel", contentSplit)
+    statsArea:SetWide(parent:GetWide() * 0.45)
+    statsArea:Dock(LEFT)
+    local sbar = statsArea:GetVBar()
+    function sbar:Paint() end
+    function sbar.btnUp:Paint() end
+    function sbar.btnDown:Paint() end
+    function sbar.btnGrip:Paint() end
+    local function CreateSectionHeader(p, text)
+        local header = p:Add("DPanel")
+        header:Dock(TOP)
+        header:SetTall(40 * scale)
+        header:DockMargin(0, 10 * scale, 0, 5 * scale)
+        function header:Paint(w, h)
+            draw.SimpleText(text:upper(), "SoulsTabHeader", 0, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 50)
+            surface.DrawRect(0, h - 2, w * 0.9, 1)
+        end
+    end
+    local function CreateStatRow(p, label, value, color)
+        local row = p:Add("DPanel")
+        row:Dock(TOP)
+        row:SetTall(28 * scale)
+        row:SetPaintBackground(false)
+        local lbl = vgui.Create("DLabel", row)
+        lbl:SetText(label)
+        lbl:SetFont("SoulsTabStatLabel")
+        lbl:SetTextColor(silverCol)
+        lbl:Dock(LEFT)
+        lbl:DockMargin(10 * scale, 0, 0, 0)
+        lbl:SizeToContents()
+        local val = vgui.Create("DLabel", row)
+        val:SetText(tostring(value))
+        val:SetFont("SoulsTabStatVal")
+        val:SetTextColor(color or goldCol)
+        val:Dock(RIGHT)
+        val:DockMargin(0, 0, 30 * scale, 0)
+        val:SizeToContents()
+    end
+    local classID = LocalPlayer():GetNWString("GSoulsClass", "")
+    local classData = GSouls:GetClass(classID)
+    local stats = GSouls:GetPlayerStats(LocalPlayer())
+    CreateSectionHeader(statsArea, "Player Info")
+    CreateStatRow(statsArea, "Level", LocalPlayer():GetNWInt("GSoulsLevel", 1))
+    CreateStatRow(statsArea, "Class", classData and classData.Name or "None")
+    CreateStatRow(statsArea, "Experience (XP)", string.Comma(LocalPlayer():GetNWInt("GSoulsXP", 0)))
+    CreateSectionHeader(statsArea, "Vitals")
+    CreateStatRow(statsArea, "Health (HP)", LocalPlayer():Health() .. " / " .. LocalPlayer():GetMaxHealth(), Color(255, 80, 80))
+    CreateStatRow(statsArea, "Stamina", stats.Stamina, Color(80, 255, 80))
+    CreateSectionHeader(statsArea, "World Statistics")
+    CreateStatRow(statsArea, "Lesser Kills", LocalPlayer():GetNWInt("GSoulsKillsLesser", 0))
+    CreateStatRow(statsArea, "Lesser Deaths", LocalPlayer():GetNWInt("GSoulsDeathsLesser", 0), Color(200, 50, 50))
+    CreateStatRow(statsArea, "Greater Kills", LocalPlayer():GetNWInt("GSoulsKillsGreater", 0))
+    CreateStatRow(statsArea, "Greater Deaths", LocalPlayer():GetNWInt("GSoulsDeathsGreater", 0), Color(200, 50, 50))
+    CreateStatRow(statsArea, "Mini Boss Kills", LocalPlayer():GetNWInt("GSoulsKillsMiniBoss", 0))
+    CreateStatRow(statsArea, "Mini Boss Deaths", LocalPlayer():GetNWInt("GSoulsDeathsMiniBoss", 0), Color(200, 50, 50))
+    CreateStatRow(statsArea, "Boss Kills", LocalPlayer():GetNWInt("GSoulsKillsBoss", 0), Color(255, 100, 100))
+    CreateStatRow(statsArea, "Boss Deaths", LocalPlayer():GetNWInt("GSoulsDeathsBoss", 0), Color(200, 50, 50))
+    CreateStatRow(statsArea, "Player Kills", LocalPlayer():GetNWInt("GSoulsKillsPlayer", 0), Color(100, 200, 255))
+    CreateStatRow(statsArea, "Player Deaths", LocalPlayer():GetNWInt("GSoulsDeathsPlayer", 0), Color(200, 50, 50))
+    CreateStatRow(statsArea, "Total Souls Lost", string.Comma(LocalPlayer():GetNWInt("GSoulsSoulsLost", 0)), Color(200, 100, 255))
+    local modelArea = vgui.Create("DModelPanel", contentSplit)
+    modelArea:Dock(FILL)
+    modelArea:DockMargin(20 * scale, 0, 0, 0)
+    modelArea:SetModel(classData and classData.Model or LocalPlayer():GetModel())
+    modelArea:SetFOV(40)
+    modelArea:SetCamPos(Vector(140, 0, 38))
+    modelArea:SetLookAt(Vector(0, 0, 32))
+    modelArea:SetDirectionalLight(BOX_TOP, Color(200, 200, 200))
+    modelArea:SetDirectionalLight(BOX_FRONT, Color(255, 230, 180))
+    modelArea:SetAmbientLight(Color(20, 20, 20))
+    function modelArea:LayoutEntity(ent) ent:SetSequence(ent:LookupSequence("idle") or 0) self:RunAnimation() end
+end
+
+function GSouls:CreateScoreboardView(parent)
+    local scrW, scrH = ScrW(), ScrH()
+    local scale = scrH / 1080
+    local scoreContainer = vgui.Create("DPanel", parent)
     scoreContainer:Dock(FILL)
     scoreContainer:DockMargin(60 * scale, 20 * scale, 60 * scale, 20 * scale)
     scoreContainer:SetPaintBackground(false)
-    scoreContainer:InvalidateParent(true) -- Force layout to get correct width immediately
-
     local scoreHeader = scoreContainer:Add("DPanel")
     scoreHeader:Dock(TOP)
     scoreHeader:SetTall(50 * scale)
     function scoreHeader:Paint(w, h)
         surface.SetDrawColor(20, 20, 20, 255)
         surface.DrawRect(0, 0, w, h)
-        
-        -- Background lines for the header area too? Maybe just for the container.
-        
         surface.SetDrawColor(lineCol)
         surface.DrawRect(0, h-2, w, 2)
-        
         local font = "SoulsTabSmall"
-        local col = goldCol
-        draw.SimpleText("PLAYER", font, 20 * scale, h/2, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText("CHARACTER", font, w * 0.35, h/2, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText("LEVEL", font, w * 0.7, h/2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("STATUS", font, w - 20 * scale, h/2, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText("PLAYER", font, 20 * scale, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText("CHARACTER", font, w * 0.35, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText("LEVEL", font, w * 0.7, h/2, goldCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("STATUS", font, w - 20 * scale, h/2, goldCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
     end
-
-    function scoreContainer:Paint(w, h)
-        surface.SetDrawColor(30, 30, 30, 40)
-        for i = 0, h, 40 * scale do
-            surface.DrawRect(0, i, w, 1)
-        end
-    end
-
     local scoreScroll = vgui.Create("DScrollPanel", scoreContainer)
     scoreScroll:Dock(FILL)
-
-    function tabMenu:RefreshScoreboard()
-        scoreScroll:Clear()
-        local players = player.GetAll()
-        table.sort(players, function(a, b) return a:GetNWInt("GSoulsLevel", 1) > b:GetNWInt("GSoulsLevel", 1) end)
-
-        for _, ply in ipairs(players) do
-            local row = scoreScroll:Add("DPanel")
-            row:Dock(TOP)
-            row:SetTall(55 * scale)
-            row:DockMargin(0, 5 * scale, 0, 0)
-            
-            function row:Paint(w, h)
-                local isMe = ply == LocalPlayer()
-                surface.SetDrawColor(isMe and 30 or 15, isMe and 25 or 15, isMe and 20 or 15, 255)
+    local players = player.GetAll()
+    table.sort(players, function(a, b) return a:GetNWInt("GSoulsLevel", 1) > b:GetNWInt("GSoulsLevel", 1) end)
+    for _, ply in ipairs(players) do
+        local row = scoreScroll:Add("DPanel")
+        row:Dock(TOP)
+        row:SetTall(55 * scale)
+        row:DockMargin(0, 5 * scale, 0, 0)
+        function row:Paint(w, h)
+            local isMe = ply == LocalPlayer()
+            surface.SetDrawColor(isMe and 30 or 15, isMe and 25 or 15, isMe and 20 or 15, 255)
+            surface.DrawRect(0, 0, w, h)
+            if isMe then
+                surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 20)
                 surface.DrawRect(0, 0, w, h)
-                
-                if isMe then
-                    surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 20)
-                    surface.DrawRect(0, 0, w, h)
-                    surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 100)
-                    surface.DrawRect(0, 0, 4, h)
-                end
+                surface.SetDrawColor(goldCol.r, goldCol.g, goldCol.b, 100)
+                surface.DrawRect(0, 0, 4, h)
             end
-
-            local name = vgui.Create("DLabel", row)
-            name:SetText(ply:Nick())
-            name:SetFont("SoulsTabStatLabel")
-            name:SetTextColor(ply == LocalPlayer() and goldCol or silverCol)
-            name:SetPos(20 * scale, 0)
-            name:SetTall(row:GetTall())
-            name:SetWide(scoreContainer:GetWide() * 0.3)
-            
-            local class = vgui.Create("DLabel", row)
-            local plyClass = ply:GetNWString("GSoulsClass", "None")
-            local plyClassData = GSouls:GetClass(plyClass)
-            class:SetText(plyClassData and plyClassData.Name or "Unknown")
-            class:SetFont("SoulsTabSmall")
-            class:SetTextColor(silverCol)
-            class:SetPos(scoreContainer:GetWide() * 0.35, 0)
-            class:SetTall(row:GetTall())
-            class:SetWide(scoreContainer:GetWide() * 0.3)
-            class:SetContentAlignment(4)
-            
-            local lvl = vgui.Create("DLabel", row)
-            lvl:SetText(tostring(ply:GetNWInt("GSoulsLevel", 1)))
-            lvl:SetFont("SoulsTabStatVal")
-            lvl:SetTextColor(goldCol)
-            local lvlWide = scoreContainer:GetWide() * 0.1
-            lvl:SetWide(lvlWide)
-            lvl:SetPos(scoreContainer:GetWide() * 0.7 - lvlWide/2, 0)
-            lvl:SetTall(row:GetTall())
-            lvl:SetContentAlignment(5)
-
-            local status = vgui.Create("DLabel", row)
-            local statusText = "ALIVE"
-            local statusColor = Color(100, 255, 100)
-            
-            if not ply:Alive() then
-                statusText = "DEAD"
-                statusColor = Color(255, 50, 50)
-            elseif ply:GetNWBool("GSoulsInCombat", false) then
-                statusText = "IN COMBAT"
-                statusColor = Color(255, 150, 50)
-            end
-            
-            status:SetText(statusText)
-            status:SetFont("SoulsTabSmall")
-            status:SetTextColor(statusColor)
-            status:Dock(RIGHT)
-            status:DockMargin(0, 0, 20 * scale, 0)
-            status:SizeToContents()
         end
+        local name = vgui.Create("DLabel", row)
+        name:SetText(ply:Nick())
+        name:SetFont("SoulsTabStatLabel")
+        name:SetTextColor(ply == LocalPlayer() and goldCol or silverCol)
+        name:SetPos(20 * scale, 0)
+        name:SetTall(row:GetTall())
+        name:SetWide(scoreContainer:GetWide() * 0.3)
+        local class = vgui.Create("DLabel", row)
+        local plyClass = ply:GetNWString("GSoulsClass", "None")
+        local plyClassData = GSouls:GetClass(plyClass)
+        class:SetText(plyClassData and plyClassData.Name or "Unknown")
+        class:SetFont("SoulsTabSmall")
+        class:SetTextColor(silverCol)
+        class:SetPos(scoreContainer:GetWide() * 0.35, 0)
+        class:SetTall(row:GetTall())
+        class:SetWide(scoreContainer:GetWide() * 0.3)
+        class:SetContentAlignment(4)
+        local lvl = vgui.Create("DLabel", row)
+        lvl:SetText(tostring(ply:GetNWInt("GSoulsLevel", 1)))
+        lvl:SetFont("SoulsTabStatVal")
+        lvl:SetTextColor(goldCol)
+        lvl:SetWide(60 * scale)
+        lvl:SetPos(scoreContainer:GetWide() * 0.7 - 30 * scale, 0)
+        lvl:SetTall(row:GetTall())
+        lvl:SetContentAlignment(5)
+        local statusText = "ALIVE"
+        local statusColor = Color(100, 255, 100)
+        if not ply:Alive() then statusText = "DEAD" statusColor = Color(255, 50, 50)
+        elseif ply:GetNWBool("GSoulsInCombat", false) then statusText = "IN COMBAT" statusColor = Color(255, 150, 50) end
+        local status = vgui.Create("DLabel", row)
+        status:SetText(statusText)
+        status:SetFont("SoulsTabSmall")
+        status:SetTextColor(statusColor)
+        status:Dock(RIGHT)
+        status:DockMargin(0, 0, 20 * scale, 0)
+        status:SizeToContents()
     end
 end
 
--- Toggle logic for Tab
 local function ToggleTabMenu()
     if CurTime() < _nextToggle then return end
     _nextToggle = CurTime() + 0.5
-
     if IsValid(tabMenu) and tabMenu:IsVisible() then
         tabMenu:Remove()
         LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
@@ -485,30 +546,16 @@ local function ToggleTabMenu()
     end
 end
 
--- Overriding ScoreboardShow to use our custom toggle menu
-hook.Add("ScoreboardShow", "GSouls_TabMenu_Open", function()
-    ToggleTabMenu()
-    return true -- Block default scoreboard
-end)
-
--- Block ScoreboardHide so it doesn't close on release
-hook.Add("ScoreboardHide", "GSouls_TabMenu_Close", function()
-    return true
-end)
-
--- Global input hook to catch Tab even when focus is on the menu
-hook.Add("OnPlayerChat", "GSouls_TabMenu_ChatFix", function()
-    -- Prevent opening scoreboard while typing
-end)
-
+hook.Add("ScoreboardShow", "GSouls_TabMenu_Open", function() ToggleTabMenu() return true end)
+hook.Add("ScoreboardHide", "GSouls_TabMenu_Close", function() return true end)
+hook.Add("OnPlayerChat", "GSouls_TabMenu_ChatFix", function() end)
 hook.Add("Think", "GSouls_TabMenu_InputFix", function()
     if IsValid(tabMenu) and tabMenu:IsVisible() then
         if input.IsKeyDown(KEY_TAB) then
-            -- We use a debounce timer to prevent rapid toggling
             if CurTime() > (tabMenu._NextTabPress or 0) then
                 tabMenu:Remove()
                 LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
-                _nextToggle = CurTime() + 0.5 -- Sync the global cooldown
+                _nextToggle = CurTime() + 0.5
             end
         end
     end
