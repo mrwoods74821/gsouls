@@ -193,6 +193,13 @@ function GSouls.Chat:CreateUI()
     self.Input.OnEnter = function(s)
         local text = s:GetText()
         if text and text ~= "" then
+            -- Handle command restriction
+            if text:sub(1,1) == "/" and GSouls.Chat.ActiveChannel ~= "command" then
+                self:AddMessage({ Color(150, 150, 150), "Commands are only allowed in the Command section." }, "system")
+                s:SetText("")
+                return
+            end
+
             net.Start("gsouls_chat_send")
                 net.WriteString(text)
                 net.WriteString(GSouls.Chat.ActiveChannel)

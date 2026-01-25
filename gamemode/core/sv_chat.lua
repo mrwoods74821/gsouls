@@ -12,19 +12,65 @@ net.Receive("gsouls_chat_send", function(len, ply)
     local text = net.ReadString()
     local channel = net.ReadString()
     
-    print("[GSouls] Server received chat from " .. ply:Nick() .. " on channel " .. channel .. ": " .. text) -- Debug
-    
     if not IsValid(ply) or text == "" then return end
     
     -- Handle commands
     if text:sub(1,1) == "/" then
-        local lowText = text:lower()
-        if lowText == "/help" then
-            -- Handle help
+        local args = string.Explode(" ", text)
+        local cmd = args[1]:lower()
+        
+        if cmd == "/unstuck" then
+            local ent = ply.GSoulsNPC or ply
+            if IsValid(ent) then
+                local pos = ent:GetPos()
+                local searchRange = 50
+                local foundPos = false
+                
+                -- Simple unstuck: try to find a clear spot nearby
+                for i = 1, 8 do
+                    local ang = Angle(0, i * 45, 0)
+                    local testPos = pos + ang:Forward() * searchRange + Vector(0, 0, 10)
+                    
+                    local tr = util.TraceHull({
+                        start = testPos + Vector(0, 0, 50),
+                        endpos = testPos,
+                        mins = Vector(-16, -16, 0),
+                        maxs = Vector(16, 16, 72),
+                        filter = ent
+                    })
+                    
+                    if not tr.Hit then
+                        ent:SetPos(testPos)
+                        ply:ChatPrint("[GSouls] Attempting to unstuck...")
+                        foundPos = true
+                        break
+                    end
+                end
+                
+                if not foundPos then
+                    -- Fallback: move up slightly
+                    ent:SetPos(pos + Vector(0, 0, 50))
+                    ply:ChatPrint("[GSouls] Attempting to unstuck (fallback)...")
+                end
+            end
             return
         end
-        -- Fallback for other commands
-        ply:ConCommand("say " .. text)
+
+        if cmd == "/help" then
+            ply:ChatPrint("[GSouls] Available Commands:")
+            ply:ChatPrint(" - /unstuck: Move your character if stuck in the world.")
+            ply:ChatPrint(" - /respawn: Reset your character to the map spawn.")
+            ply:ChatPrint(" - /help: Display this list of commands.")
+            return
+        end
+
+        if cmd == "/respawn" then
+            if IsValid(ply) then
+                ply:ChatPrint("[GSouls] Respawning...")
+                ply:Spawn()
+            end
+            return
+        end
         return
     end
 
