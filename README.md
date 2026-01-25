@@ -18,11 +18,16 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Character Selection**: Choose from various starting classes with unique stats and equipment.
 - **Leveling System**: Earn XP from combat to increase your attributes. Includes **Level Loss** - losing a level after a specific number of consecutive deaths to help balance the game against scaled NPCs.
 - **Combat**: Challenging encounters with random NPCs and scripted boss battles.
+- **Dungeon Raids**: Key-gated cooperative challenges with high-tier rewards.
+- **Weekly Boss Rotation**: A dynamic set of bosses that rotates every week to keep the world fresh.
 - **Lock On System**: Ability to lock onto enemies for focused combat, mirroring the mechanics of Souls games.
 - **Cooperative Play**: Team up with other players to tackle difficult bosses.
+- **Status Effects**: Classic Souls-like ailments including Bleed, Poison, Curse, Scarlet Rot, and Frostbite.
+- **Attributes & Stats**: Deep RPG system including Poise, Item Discovery, Attunement Slots, and scaling defenses.
 - **Economy**: Earn in-game currency through gameplay or via affordable microtransactions to unlock new characters.
 - **Prestige System**: Reset your progress to gain permanent bonuses, such as additional Estus Flask charges.
-- **Weapon System**: No default weapons; players must use what they find or what their character starts with.
+- **Inventory System**: Manage weapons, consumables, keys, and powerful talismans.
+- **Weapon System**: Dynamic weapon switching system. Characters can equip and swap between different weapons found in the world.
 - **Chat System**: Completely new chatbox UI with Global, Local, Guild, and Command channels.
 - **Guild System**: Team up with others under a unified guild banner.
 - **Dynamic Music & Soundscapes**: Immersive audio system with area-specific music and custom soundscapes that function independently of the map. Includes dedicated combat and boss themes.
@@ -72,6 +77,14 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Implement the leveling system and attribute scaling.
     - Leveling: To level up your attributes, you must visit a Bonfire.
     - Level Loss: Implement level reduction after consecutive deaths to balance dynamic NPC scaling to your skill level.
+    - Advanced Stats: Implementation of Poise, Item Discovery, and Attunement Slots.
+- [ ] Implement Status Effects System.
+    - Bleed, Poison, Curse, Scarlet Rot, etc.
+- [ ] Implement Inventory System.
+    - Weapons: Dynamic swapping and equipping of different melee and ranged weapons.
+    - Consumables: Healing items, firebombs, buffs.
+    - Keys: Progression items for gated areas and Dungeon Raids.
+    - Talismans: Equippable items for passive stat boosts.
 - [x] Set up the database/persistence for player progress.
 - [ ] Implement Guild System.
 
@@ -80,6 +93,8 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Implement a Lock On system for focused combat.
 - [ ] Create a system for spawning random DrGBase-powered NPCs.
 - [ ] Design and implement the first set of DrGBase boss battles.
+- [ ] Weekly Rotating Boss System.
+- [ ] Dungeon Raid System (Key-gated).
 - [x] Implement NPC possession logic for specific character classes.
 
 ### Phase 4: Economy & Prestige
