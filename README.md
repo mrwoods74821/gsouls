@@ -88,7 +88,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 
 ### Phase 5: Audio & Immersion
 - [ ] Implement dynamic music system (Area-based).
-- [ ] Create custom soundscape system (Map-independent).
+- [ ] Create custom soundscape system.
 - [ ] Add combat and boss music triggers.
 
 ### Phase 6: Social & Polish
