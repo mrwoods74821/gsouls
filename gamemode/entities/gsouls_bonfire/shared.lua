@@ -72,7 +72,7 @@ if SERVER then
         
         local classID = ply:GetNWString("GSoulsClass", "")
         local classData = GSouls:GetClass(classID)
-        local maxEstus = (classData and classData.StartingFlasks) or 1
+        local maxEstus = (classData and classData.StartingFlasks) or 2
         
         ply:SetNWInt("GSoulsEstus", maxEstus)
         ply:SetPData("GSoulsEstus", maxEstus)

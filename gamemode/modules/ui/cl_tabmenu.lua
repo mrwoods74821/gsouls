@@ -194,8 +194,7 @@ local function CreateTabMenu()
     CreateStatRow(statsArea, "Health (HP)", curHP .. " / " .. maxHP, Color(255, 80, 80))
     
     CreateStatRow(statsArea, "Stamina", stats.Stamina, Color(80, 255, 80))
-    CreateStatRow(statsArea, "Equip Load", stats.EquipLoad, Color(200, 200, 200))
-    CreateStatRow(statsArea, "Estus Flasks", LocalPlayer():GetNWInt("GSoulsEstus", 1), Color(100, 200, 255))
+    CreateStatRow(statsArea, "Estus Flasks", LocalPlayer():GetNWInt("GSoulsEstus", 2), Color(100, 200, 255))
 
     -- 3. Attributes
     CreateSectionHeader(statsArea, "Attributes")

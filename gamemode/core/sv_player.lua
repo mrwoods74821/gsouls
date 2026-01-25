@@ -27,8 +27,16 @@ local function NetworkPlayerStats(ply)
     
     local classData = GSouls:GetClass(classID)
     
-    local defaultEstus = (classData and classData.StartingFlasks) or 1
-    ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", defaultEstus)))
+    local defaultEstus = (classData and classData.StartingFlasks) or 2
+    local currentEstus = tonumber(ply:GetPData("GSoulsEstus", defaultEstus))
+    
+    -- If player has less than starting amount and hasn't upgraded yet (just joined/updated)
+    if currentEstus < defaultEstus then
+        currentEstus = defaultEstus
+        ply:SetPData("GSoulsEstus", currentEstus)
+    end
+    
+    ply:SetNWInt("GSoulsEstus", currentEstus)
     
     if classData and classData.NPCClass then
         ply:SetNWString("GSoulsClassNPC", classData.NPCClass)
@@ -586,6 +594,7 @@ function GM:PlayerSpawn(ply)
                 -- Sync NPC health and stamina with player stats
                 npc:SetMaxHealth(stats.HP)
                 npc:SetHealth(stats.HP)
+                npc.StartHealth = stats.HP -- Ensure internal StartHealth is also updated
                 
                 -- DrGBase Stamina handling
                 if npc.SetMaxStamina then
@@ -644,6 +653,9 @@ function GM:PlayerSpawn(ply)
                                 end
                             end)
                             
+                            -- Sync Estus count to NPC
+                            npc:SetNumEST(ply:GetNWInt("GSoulsEstus", 2))
+                            
                             -- Keep spawning flag for a short duration to ensure stability
                             timer.Simple(1.5, function()
                                 if IsValid(npc) then 
@@ -687,6 +699,9 @@ function GM:PlayerSpawn(ply)
                                                 timer.Remove(timerID)
                                             end
                                         end)
+
+                                        -- Sync Estus count to NPC
+                                        npc:SetNumEST(ply:GetNWInt("GSoulsEstus", 2))
 
                                         timer.Simple(1, function()
                                             if IsValid(ply) then 

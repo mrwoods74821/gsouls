@@ -363,6 +363,11 @@ function GSouls:SetupMainButtons()
                 end
             end)
         end })
+        
+        -- Also allow loading while in-game
+        if self.HasCharacter then
+            table.insert(buttons, { "Load Game", function() self:OpenLoadGame() end })
+        end
     elseif self.HasCharacter then
         -- On initial join with a save, show Load Game
         table.insert(buttons, { "Load Game", function() self:OpenLoadGame() end })

@@ -20,7 +20,7 @@ RegisterClass("knight", {
         Intelligence = 5,
         Faith = 7
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 0,
     Model = "models/roach/ds1/valorknight3.mdl",
     NPCClass = "drg_roach_ds1_plr_valorknight3"
@@ -40,7 +40,7 @@ RegisterClass("warrior", {
         Intelligence = 5,
         Faith = 5
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 0,
     Model = "models/roach/ds1/valorknight2.mdl",
     NPCClass = "drg_roach_ds1_plr_valorknight2"
@@ -60,7 +60,7 @@ RegisterClass("oscar", {
         Intelligence = 6,
         Faith = 7
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 0,
     Model = "models/roach/ds1/oscar.mdl",
     NPCClass = "drg_roach_ds1_plr_oscar"
@@ -80,7 +80,7 @@ RegisterClass("tarkus", {
         Intelligence = 5,
         Faith = 5
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 12000,
     Model = "models/roach/ds1/tarkus.mdl",
     NPCClass = "drg_roach_ds1_plr_tarkus"
@@ -100,7 +100,7 @@ RegisterClass("leeroy", {
         Intelligence = 5,
         Faith = 20
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 11000,
     Model = "models/roach/ds1/leeroy.mdl",
     NPCClass = "drg_roach_ds1_plr_leeroy"
@@ -120,7 +120,7 @@ RegisterClass("siegmeyer", {
         Intelligence = 5,
         Faith = 8
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 8500,
     Model = "models/roach/ds1/siegmeyer.mdl",
     NPCClass = "drg_roach_ds1_plr_siegmeyer"
@@ -140,7 +140,7 @@ RegisterClass("lautrec", {
         Intelligence = 6,
         Faith = 6
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 9000,
     Model = "models/roach/ds1/lautrec.mdl",
     NPCClass = "drg_roach_ds1_plr_lautrec"
@@ -160,7 +160,7 @@ RegisterClass("kirk", {
         Intelligence = 6,
         Faith = 8
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 7500,
     Model = "models/roach/ds1/kirk.mdl",
     NPCClass = "drg_roach_ds1_plr_kirk"
@@ -180,7 +180,7 @@ RegisterClass("crystalgeneral", {
         Intelligence = 18,
         Faith = 5
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 13000,
     Model = "models/roach/ds1/crystalgeneral.mdl",
     NPCClass = "drg_roach_ds1_plr_crystalgeneral"
@@ -200,7 +200,7 @@ RegisterClass("havel", {
         Intelligence = 5,
         Faith = 6
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 10000,
     Model = "models/roach/ds1/havel.mdl",
     NPCClass = "drg_roach_ds1_plr_havel"
@@ -220,7 +220,7 @@ RegisterClass("giantdad", {
         Intelligence = 6,
         Faith = 6
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 15000,
     Model = "models/roach/ds1/giantdad.mdl",
     NPCClass = "drg_roach_ds1_plr_giantdad"
@@ -240,7 +240,7 @@ RegisterClass("solaire", {
         Intelligence = 6,
         Faith = 11
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 5000,
     Model = "models/roach/ds1/solaire.mdl",
     NPCClass = "drg_roach_ds1_plr_solaire"
@@ -260,7 +260,7 @@ RegisterClass("quelana", {
         Intelligence = 12,
         Faith = 6
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 8000,
     Model = "models/roach/ds1/quelana.mdl",
     NPCClass = "drg_roach_ds1_plr_quelana"
@@ -280,7 +280,7 @@ RegisterClass("inarius", {
         Intelligence = 10,
         Faith = 12
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 25000,
     Model = "models/roach/ds1/vk_inarius.mdl",
     NPCClass = "drg_roach_ds1_plr_vk_inarius"
@@ -300,7 +300,7 @@ RegisterClass("alexia", {
         Intelligence = 6,
         Faith = 6
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 18000,
     Model = "models/roach/ds1/alexia.mdl",
     NPCClass = "drg_roach_ds1_plr_alexia"
@@ -320,7 +320,7 @@ RegisterClass("ezra", {
         Intelligence = 14,
         Faith = 14
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 16000,
     Model = "models/roach/ds1/ezra.mdl",
     NPCClass = "drg_roach_ds1_plr_ezra"
@@ -340,7 +340,7 @@ RegisterClass("valorknight", {
         Intelligence = 8,
         Faith = 8
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 4000,
     Model = "models/roach/ds1/valorknight.mdl",
     NPCClass = "drg_roach_ds1_plr_valorknight"
@@ -360,7 +360,7 @@ RegisterClass("mathew", {
         Intelligence = 5,
         Faith = 5
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 6000,
     Model = "models/roach/ds1/mathew.mdl",
     NPCClass = "drg_roach_ds1_plr_mathew"
@@ -380,7 +380,7 @@ RegisterClass("roach", {
         Intelligence = 10,
         Faith = 10
     },
-    StartingFlasks = 1,
+    StartingFlasks = 2,
     Price = 10000,
     Model = "models/roach/ds1/roach.mdl",
     NPCClass = "drg_roach_ds1_plr_roach"
@@ -416,22 +416,71 @@ function GSouls:GetDerivedStats(attrs, npcClass)
     local mods = self.NPCStats[npcClass] or {}
     local stats = {}
 
-    stats.HP = math.floor((100 + (vit * 15)) * (mods.HPMult or 1))
-    stats.Stamina = math.floor((50 + (endur * 3)) * (mods.StaminaMult or 1))
+    -- 1. Health (Vitality) with DS1-style Soft Caps
+    local hp = 100
+    for i = 1, vit do
+        if i <= 30 then hp = hp + 20
+        elseif i <= 50 then hp = hp + 15
+        else hp = hp + 5 end
+    end
+    stats.HP = math.floor(hp * (mods.HPMult or 1))
+
+    -- 2. Stamina (Endurance) with Hard Cap at 40
+    local stamina = 50
+    for i = 1, endur do
+        if i <= 40 then stamina = stamina + 2
+        else stamina = stamina + 0.1 end
+    end
+    stats.Stamina = math.floor(stamina * (mods.StaminaMult or 1))
+
+    -- 3. Equip Load
     stats.EquipLoad = math.floor((40 + (endur * 1.5)) * (mods.EquipLoadMult or 1))
+    
+    -- 4. Attack Power (Basic Scaling)
     stats.RWeapon1 = math.floor(50 + (str * 2) + (dex * 1.5))
     stats.LWeapon1 = math.floor(20 + (str * 1.2))
     
-    local baseDef = 100 + (res * 3)
-    stats.PhysicalDef = math.floor(baseDef * (mods.DefMult or 1))
-    stats.MagicDef = math.floor((100 + (res * 2) + (int * 0.5)) * (mods.MagicDefMult or 1))
-    stats.FlameDef = math.floor((100 + (res * 2) + (faith * 0.5)) * (mods.FlameDefMult or 1))
-    stats.LightningDef = math.floor((100 + (res * 2) + (faith * 0.5)) * (mods.LightningDefMult or 1))
+    -- 5. Defenses (DS1 Level-Based Scaling)
+    -- In Dark Souls, every level increases all defenses.
+    local totalLevel = vit + endur + str + dex + res + att + int + faith
+    local baseDef = 40 + (totalLevel * 0.6)
     
-    stats.PoisonResist = math.floor((100 + (res * 5)) * (mods.PoisonResistMult or 1))
-    stats.BleedResist = math.floor((100 + (res * 5)) * (mods.BleedResistMult or 1))
-    stats.CurseResist = math.floor(100 + (res * 2))
-    stats.AttunementSlots = math.floor(att / 10)
+    -- Physical: Scaled by Strength and Resistance
+    stats.PhysicalDef = math.floor((baseDef + (str * 1.0) + (res * 2.0)) * (mods.DefMult or 1))
+    
+    -- Magic: Scaled by Intelligence
+    stats.MagicDef = math.floor((baseDef + (int * 2.6)) * (mods.MagicDefMult or 1))
+    
+    -- Flame: Scaled by Resistance
+    stats.FlameDef = math.floor((baseDef + (res * 2.7)) * (mods.FlameDefMult or 1))
+    
+    -- Lightning: Scaled by Faith
+    stats.LightningDef = math.floor((baseDef + (faith * 2.7)) * (mods.LightningDefMult or 1))
+    
+    -- 6. Resistances
+    -- Poison: Resistance
+    stats.PoisonResist = math.floor((100 + (res * 3.0)) * (mods.PoisonResistMult or 1))
+    
+    -- Bleed: Endurance
+    stats.BleedResist = math.floor((100 + (endur * 3.0)) * (mods.BleedResistMult or 1))
+    
+    -- Curse: Resistance and Intelligence
+    stats.CurseResist = math.floor(100 + (res * 1.0) + (int * 0.2))
+    
+    -- 7. Attunement Slots (DS1 Breakpoints)
+    local attSlots = 0
+    if att >= 50 then attSlots = 10
+    elseif att >= 41 then attSlots = 9
+    elseif att >= 34 then attSlots = 8
+    elseif att >= 28 then attSlots = 7
+    elseif att >= 23 then attSlots = 6
+    elseif att >= 19 then attSlots = 5
+    elseif att >= 16 then attSlots = 4
+    elseif att >= 14 then attSlots = 3
+    elseif att >= 12 then attSlots = 2
+    elseif att >= 10 then attSlots = 1
+    end
+    stats.AttunementSlots = attSlots
     
     return stats
 end

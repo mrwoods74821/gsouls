@@ -36,11 +36,13 @@ local function CreateAttributeRow(parent, name, getVal, y, onClick)
             surface.DrawRect(0, 0, 4 * scale, h)
         end
         
-        local currentVal, isChanged = getVal()
-        local text_color = (hovered and onClick) and color_hover or (isChanged and color_pending or color_normal)
+        local origVal, curVal = getVal()
+        local isChanged = tostring(origVal) != tostring(curVal)
+        local label_color = (hovered and onClick) and color_hover or color_normal
+        local val_color = isChanged and color_pending or label_color
         
-        draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, Color(text_color.r, text_color.g, text_color.b, text_color.a * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(currentVal, "SoulsStats", w - 35 * scale, h / 2, Color(text_color.r, text_color.g, text_color.b, text_color.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, Color(label_color.r, label_color.g, label_color.b, label_color.a * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(curVal, "SoulsStats", w - 35 * scale, h / 2, Color(val_color.r, val_color.g, val_color.b, val_color.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
     end
     
     function row:OnCursorEntered()
@@ -167,23 +169,25 @@ function GSouls:OpenLevelUpMenu()
     
     -- Level info
     CreateAttributeRow(panel1, "Level", function() 
-        return pendingLevel, pendingLevel != origLevel 
+        return origLevel, pendingLevel
     end, p1Y)
     p1Y = p1Y + p1Spacing
     
     CreateAttributeRow(panel1, "Souls", function() 
-        return string.Comma(LocalPlayer():GetNWInt("GSoulsSouls", 0)), false 
+        local val = string.Comma(LocalPlayer():GetNWInt("GSoulsSouls", 0))
+        return val, val
     end, p1Y)
     p1Y = p1Y + p1Spacing
     
     CreateAttributeRow(panel1, "Experience (XP)", function() 
-        return string.Comma(pendingXP), pendingXP != origXP 
+        return string.Comma(origXP), string.Comma(pendingXP)
     end, p1Y)
     p1Y = p1Y + p1Spacing
     
     CreateAttributeRow(panel1, "Next Level at", function() 
-        local cost = GSouls:GetRequiredXP(pendingLevel)
-        return string.Comma(cost) .. " XP", pendingLevel != origLevel
+        local origCost = GSouls:GetRequiredXP(origLevel)
+        local pendCost = GSouls:GetRequiredXP(pendingLevel)
+        return string.Comma(origCost) .. " XP", string.Comma(pendCost) .. " XP"
     end, p1Y, function()
         local cost = GSouls:GetRequiredXP(pendingLevel)
         if pendingXP >= cost then
@@ -197,14 +201,14 @@ function GSouls:OpenLevelUpMenu()
     p1Y = p1Y + p1Spacing
     
     CreateAttributeRow(panel1, "Attribute Points", function() 
-        return pendingAttrPoints, pendingAttrPoints != origAttrPoints 
+        return origAttrPoints, pendingAttrPoints
     end, p1Y)
     
     p1Y = p1Y + p1Spacing + 10 * scale
     
     for _, attr in ipairs(GSouls.Attributes) do
         CreateAttributeRow(panel1, attr, function() 
-            return pendingAttrs[attr], pendingAttrs[attr] != origAttrs[attr] 
+            return origAttrs[attr], pendingAttrs[attr]
         end, p1Y, function()
             if pendingAttrPoints > 0 then
                 pendingAttrPoints = pendingAttrPoints - 1
@@ -287,21 +291,31 @@ function GSouls:OpenLevelUpMenu()
     local panel2W = mainW * 0.32
     local panel2 = CreateStoneFrame(self.LevelUpPanel, panel2W, mainH, mainX + panel1W + (mainW * 0.02), mainY)
     
-    local function CreateStatRow(parent, name, getVal, y)
+    local function CreateStatRow(parent, name, getVals, y)
         local row = vgui.Create("DPanel", parent)
         row:SetSize(parent:GetWide(), 35 * scale)
         row:SetPos(0, y)
+        
+        local color_normal = Color(180, 180, 180, 255)
+        local color_pending = Color(100, 200, 255, 255)
+
         function row:Paint(w, h)
             local topPanel = self:GetParent():GetParent()
             if not IsValid(topPanel) then return end
             local alpha = topPanel:GetAlpha() / 255
             
-            local val, isChanged = getVal()
-            local text_color = isChanged and Color(100, 200, 255, 255 * alpha) or Color(180, 180, 180, 255 * alpha)
-            local val_color = isChanged and Color(100, 200, 255, 255 * alpha) or Color(220, 220, 220, 255 * alpha)
-
-            draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, text_color, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            draw.SimpleText(val, "SoulsStats", w - 35 * scale, h / 2, val_color, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            local orig, cur = getVals()
+            local isChanged = tostring(orig) != tostring(cur)
+            
+            draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, Color(color_normal.r, color_normal.g, color_normal.b, color_normal.a * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            
+            if isChanged then
+                draw.SimpleText(orig, "SoulsStats", w - 120 * scale, h / 2, Color(color_normal.r, color_normal.g, color_normal.b, color_normal.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(">>", "SoulsStats", w - 90 * scale, h / 2, Color(color_normal.r, color_normal.g, color_normal.b, color_normal.a * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(cur, "SoulsStats", w - 35 * scale, h / 2, Color(color_pending.r, color_pending.g, color_pending.b, color_pending.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            else
+                draw.SimpleText(orig, "SoulsStats", w - 35 * scale, h / 2, Color(color_normal.r, color_normal.g, color_normal.b, color_normal.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            end
         end
         return row
     end
@@ -320,17 +334,12 @@ function GSouls:OpenLevelUpMenu()
 
     local statsList = {
         { "HP", "HP" },
-        { "Stamina", "Stamina" },
-        { "Equip Load", "EquipLoad" },
-        { "R Weapon 1", "RWeapon1" },
-        { "L Weapon 1", "LWeapon1" }
+        { "Stamina", "Stamina" }
     }
     
     for _, s in ipairs(statsList) do
         CreateStatRow(panel2, s[1], function()
-            local cur = GetPendingStats()[s[2]]
-            local orig = GetOrigStats()[s[2]]
-            return cur, cur != orig
+            return GetOrigStats()[s[2]], GetPendingStats()[s[2]]
         end, p2Y)
         p2Y = p2Y + p2Spacing
     end
@@ -346,9 +355,7 @@ function GSouls:OpenLevelUpMenu()
     
     for _, def in ipairs(defenses) do
         CreateStatRow(panel2, def[1], function()
-            local cur = GetPendingStats()[def[2]]
-            local orig = GetOrigStats()[def[2]]
-            return cur, cur != orig
+            return GetOrigStats()[def[2]], GetPendingStats()[def[2]]
         end, p2Y)
         p2Y = p2Y + p2Spacing
     end
@@ -367,9 +374,7 @@ function GSouls:OpenLevelUpMenu()
     
     for _, sec in ipairs(secondary) do
         CreateStatRow(panel3, sec[1], function()
-            local cur = GetPendingStats()[sec[2]]
-            local orig = GetOrigStats()[sec[2]]
-            return cur, cur != orig
+            return GetOrigStats()[sec[2]], GetPendingStats()[sec[2]]
         end, p3Y)
         p3Y = p3Y + p2Spacing
     end
