@@ -211,7 +211,7 @@ function GSouls:SetupMainBackground(panel)
         end
 
         -- Copyright Text
-        local copyrightStr = "Dark Souls™ is a trademark of BANDAI NAMCO Entertainment Inc. / FromSoftware, Inc. | GSouls created by Dayflare © 2026"
+        local copyrightStr = "Dark Souls™, Demon's Souls™, Bloodborne™, Elden Ring™ are trademarks of FromSoftware, Inc. / BANDAI NAMCO / Sony | GSouls created by Dayflare © 2026"
         draw.SimpleText(copyrightStr, "SoulsCopyright", centerX, h - 20, Color(100, 100, 100, 150 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 
         -- Version Number
@@ -615,6 +615,12 @@ function GSouls:ShowLoadDetails(charData)
         surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
         surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         
+        -- Background lines
+        surface.SetDrawColor(30, 30, 30, 100 * (alpha / 255))
+        for i = 0, h, 40 * scale do
+            surface.DrawRect(0, i, w, 1)
+        end
+        
         local currentY = 30 * scale
         draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))
         
@@ -661,12 +667,14 @@ function GSouls:ShowLoadDetails(charData)
     confirmBtn:AlphaTo(255, 0.5, 0.05)
 
     -- Delete Button
-    local deleteBtn = CreateDSButton(self.MainPanel, "Delete Character", scrH - 170 * scale, function()
+    local deleteBtn = CreateDSButton(self.DetailsArea, "Delete Character", 0, function()
         GSouls:ShowConfirmation("DELETE CHARACTER?", "This action is permanent and cannot be undone. All progress will be lost.", function()
             net.Start("gsouls_delete_character")
             net.SendToServer()
         end)
     end)
+    deleteBtn:SetSize(statsW, 40 * scale)
+    deleteBtn:SetPos(scrW - statsW - (scrW * 0.05), (scrH - statsH) / 2 + statsH + 15 * scale)
     deleteBtn:SetAlpha(0)
     deleteBtn:AlphaTo(255, 0.5, 0.05)
     
@@ -746,6 +754,12 @@ function GSouls:OpenHelp()
             surface.DrawRect(0, h - 15 * scale, 2, 15 * scale)
             surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
             surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
+
+            -- Background lines
+            surface.SetDrawColor(30, 30, 30, 100 * (alpha / 255))
+            for i = 0, h, 40 * scale do
+                surface.DrawRect(0, i, w, 1)
+            end
         end
 
         -- Scroll Panel for comprehensive content
@@ -1224,6 +1238,12 @@ function GSouls:CreateDetailsPanel(class)
         surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
         surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         
+        -- Background lines
+        surface.SetDrawColor(30, 30, 30, 100 * (alpha / 255))
+        for i = 0, h, 40 * scale do
+            surface.DrawRect(0, i, w, 1)
+        end
+
         -- Content
         local currentY = 30 * scale -- Reduced start (40 -> 30)
         draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))

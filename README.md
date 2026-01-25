@@ -25,6 +25,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Weapon System**: No default weapons; players must use what they find or what their character starts with.
 - **Chat System**: Completely new chatbox UI with Global, Local, Guild, and Command channels.
 - **Guild System**: Team up with others under a unified guild banner.
+- **Dynamic Music & Soundscapes**: Immersive audio system with area-specific music and custom soundscapes that function independently of the map. Includes dedicated combat and boss themes.
 
 ### Controls
 
@@ -61,7 +62,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [x] Soul/Currency counter.
     - Souls death drop, can be picked up.
 - [x] Estus Flask counter and item slot.
-- [ ] Level and Class display.
+- [x] Level and Class display.
 - [x] "YOU DIED" death screen.
 - [x] Basic respawning system.
 - [x] Custom Chatbox (Global, Local, Guild, and Commands).
@@ -91,6 +92,11 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Add more characters, items, and bosses.
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.
+
+### Phase 6: Audio & Immersion
+- [ ] Implement dynamic music system (Area-based).
+- [ ] Create custom soundscape system (Map-independent).
+- [ ] Add combat and boss music triggers.
 
 ---
 

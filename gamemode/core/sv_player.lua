@@ -138,6 +138,9 @@ net.Receive("gsouls_select_class", function(len, ply)
         ply:SetNWString("GSoulsClass", classID)
         ply:SetPData("GSoulsClass", classID)
         ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
+        ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
+        ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
+        ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
         ply:UnLock()
         ply:SetNoDraw(false)
         
@@ -165,6 +168,9 @@ net.Receive("gsouls_load_game", function(len, ply)
         if classData then
             ply:SetNWString("GSoulsClass", classID)
             ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
+            ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
+            ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
+            ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
             ply:UnLock()
             ply:SetNoDraw(false)
             
@@ -552,6 +558,39 @@ function GM:EntityTakeDamage(target, dmginfo)
     if target:IsPlayer() and target._GSoulsSpawning then
         dmginfo:SetDamage(0)
         return true
+    end
+
+    -- Combat Status Tracking
+    local attacker = dmginfo:GetAttacker()
+    local victim = target
+    
+    local function SetInCombat(ply)
+        if not IsValid(ply) or not ply:IsPlayer() then return end
+        ply:SetNWBool("GSoulsInCombat", true)
+        local timerID = "GSoulsCombat_" .. ply:SteamID64()
+        timer.Create(timerID, 10, 1, function()
+            if IsValid(ply) then
+                ply:SetNWBool("GSoulsInCombat", false)
+            end
+        end)
+    end
+
+    -- If player is attacker
+    if IsValid(attacker) then
+        if attacker:IsPlayer() then
+            SetInCombat(attacker)
+        elseif attacker.GSoulsOwner and IsValid(attacker.GSoulsOwner) then
+            SetInCombat(attacker.GSoulsOwner)
+        end
+    end
+
+    -- If player is victim
+    if IsValid(victim) then
+        if victim:IsPlayer() then
+            SetInCombat(victim)
+        elseif victim.GSoulsOwner and IsValid(victim.GSoulsOwner) then
+            SetInCombat(victim.GSoulsOwner)
+        end
     end
 end
 
