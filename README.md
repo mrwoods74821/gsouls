@@ -66,7 +66,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 ### Phase 2: Character & Stats
 - [x] Create the character selection UI.
 - [ ] Implement the leveling system and attribute scaling.
-    - **Leveling**: To level up your attributes, you must visit a **Bonfire**.
+    - Leveling: To level up your attributes, you must visit a Bonfire.
 - [x] Set up the database/persistence for player progress.
 
 ### Phase 3: Combat & NPCs
