@@ -213,24 +213,34 @@ local function CreateTabMenu()
     -- 4. Combat Statistics
     CreateSectionHeader(statsArea, "Combat Statistics")
     
-    local npcKills = LocalPlayer():GetNWInt("GSoulsKillsNPC", 0)
+    local lesserKills = LocalPlayer():GetNWInt("GSoulsKillsLesser", 0)
+    local greaterKills = LocalPlayer():GetNWInt("GSoulsKillsGreater", 0)
+    local miniBossKills = LocalPlayer():GetNWInt("GSoulsKillsMiniBoss", 0)
     local bossKills = LocalPlayer():GetNWInt("GSoulsKillsBoss", 0)
     local playerKills = LocalPlayer():GetNWInt("GSoulsKillsPlayer", 0)
-    local npcDeaths = LocalPlayer():GetNWInt("GSoulsDeathsNPC", 0)
+    
+    local lesserDeaths = LocalPlayer():GetNWInt("GSoulsDeathsLesser", 0)
+    local greaterDeaths = LocalPlayer():GetNWInt("GSoulsDeathsGreater", 0)
+    local miniBossDeaths = LocalPlayer():GetNWInt("GSoulsDeathsMiniBoss", 0)
     local bossDeaths = LocalPlayer():GetNWInt("GSoulsDeathsBoss", 0)
     local playerDeaths = LocalPlayer():GetNWInt("GSoulsDeathsPlayer", 0)
+    
     local soulsLostTotal = LocalPlayer():GetNWInt("GSoulsSoulsLost", 0)
     
-    local totalKills = npcKills + bossKills + playerKills
-    local totalDeaths = npcDeaths + bossDeaths + playerDeaths
-    
     CreateStatRow(statsArea, "Total Souls Lost", string.Comma(soulsLostTotal), Color(200, 100, 255))
-    CreateStatRow(statsArea, "NPC Kills", npcKills)
+    
+    -- Kills
+    CreateStatRow(statsArea, "Lesser Kills", lesserKills)
+    CreateStatRow(statsArea, "Greater Kills", greaterKills, Color(255, 200, 100))
+    CreateStatRow(statsArea, "Mini Boss Kills", miniBossKills, Color(255, 150, 80))
     CreateStatRow(statsArea, "Boss Kills", bossKills, Color(255, 100, 100))
     CreateStatRow(statsArea, "Player Kills", playerKills, Color(255, 50, 50))
     
-    CreateStatRow(statsArea, "Deaths to NPCs", npcDeaths)
-    CreateStatRow(statsArea, "Deaths to Bosses", bossDeaths, Color(255, 100, 100))
+    -- Deaths
+    CreateStatRow(statsArea, "Deaths to Lesser", lesserDeaths)
+    CreateStatRow(statsArea, "Deaths to Greater", greaterDeaths, Color(255, 200, 100))
+    CreateStatRow(statsArea, "Deaths to Mini Boss", miniBossDeaths, Color(255, 150, 80))
+    CreateStatRow(statsArea, "Deaths to Boss", bossDeaths, Color(255, 100, 100))
     CreateStatRow(statsArea, "Deaths to Players", playerDeaths, Color(255, 50, 50))
 
     -- Right Side: 3D Model View (Adjusted for better framing)

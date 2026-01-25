@@ -1,4 +1,38 @@
 -- Soul Gain Logic
+
+-- Helper to grant souls and update stats
+function GSouls:GrantSouls(ply, amount, statKey, victimName)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    
+    -- Increment Stat if provided
+    if statKey then
+        local current = tonumber(ply:GetPData(statKey, 0))
+        ply:SetPData(statKey, current + 1)
+        ply:SetNWInt(statKey, current + 1)
+
+        -- Generic NPC kill counter (for non-player kills)
+        if statKey != "GSoulsKillsPlayer" then
+            local currentNPC = tonumber(ply:GetPData("GSoulsKillsNPC", 0))
+            ply:SetPData("GSoulsKillsNPC", currentNPC + 1)
+            ply:SetNWInt("GSoulsKillsNPC", currentNPC + 1)
+        end
+    end
+
+    -- Update Souls
+    local currentSouls = tonumber(ply:GetPData("GSoulsSouls", 0))
+    local newSouls = currentSouls + amount
+    
+    ply:SetPData("GSoulsSouls", newSouls)
+    ply:SetNWInt("GSoulsSouls", newSouls)
+    
+    net.Start("gsouls_gain_souls")
+        net.WriteInt(amount, 32)
+        net.WriteInt(newSouls, 32)
+    net.Send(ply)
+    
+    print("[GSouls] Player " .. ply:Nick() .. " gained " .. amount .. " souls" .. (victimName and (" from " .. victimName) or "") .. ". Total: " .. newSouls)
+end
+
 function GM:OnNPCKilled(npc, attacker, inflictor)
     if IsValid(attacker) then
         local ply = nil
@@ -9,32 +43,36 @@ function GM:OnNPCKilled(npc, attacker, inflictor)
         end
 
         if ply then
-            local isBoss = GSouls:IsBoss(npc)
-            local amount = isBoss and 1000 or 100 -- Default rewards
+            local entType = GSouls:GetEntityType(npc)
             
-            -- Increment Kills
-            if isBoss then
-                local current = tonumber(ply:GetPData("GSoulsKillsBoss", 0))
-                ply:SetPData("GSoulsKillsBoss", current + 1)
-                ply:SetNWInt("GSoulsKillsBoss", current + 1)
-            else
-                local current = tonumber(ply:GetPData("GSoulsKillsNPC", 0))
-                ply:SetPData("GSoulsKillsNPC", current + 1)
-                ply:SetNWInt("GSoulsKillsNPC", current + 1)
-            end
+            -- Players and player-owned NPCs are handled in GM:DoPlayerDeath 
+            -- to avoid double rewards and ensure accurate soul theft
+            if entType == GSOULS_TYPE_PLAYER then return end
 
-            local currentSouls = tonumber(ply:GetPData("GSoulsSouls", 0))
-            local newSouls = currentSouls + amount
+            -- Determine rewards and stats based on entity type
+            local amount = 100
+            local statKey = "GSoulsKillsNPC"
             
-            ply:SetPData("GSoulsSouls", newSouls)
-            ply:SetNWInt("GSoulsSouls", newSouls)
+            if entType == GSOULS_TYPE_BOSS then
+                amount = 10000
+                statKey = "GSoulsKillsBoss"
+            elseif entType == GSOULS_TYPE_MINIBOSS then
+                amount = 2500
+                statKey = "GSoulsKillsMiniBoss"
+            elseif entType == GSOULS_TYPE_GREATER then
+                -- Randomized "solid" numbers between 1000-3000 (multiples of 100)
+                amount = math.random(10, 30) * 100
+                statKey = "GSoulsKillsGreater"
+            elseif entType == GSOULS_TYPE_LESSER then
+                -- Randomized "solid" numbers between 50-500 (multiples of 10, avoiding specific "messy" ones)
+                amount = math.random(5, 50) * 10
+                while amount == 150 or amount == 250 or amount == 350 or amount == 450 do
+                    amount = math.random(5, 50) * 10
+                end
+                statKey = "GSoulsKillsLesser"
+            end
             
-            net.Start("gsouls_gain_souls")
-                net.WriteInt(amount, 32)
-                net.WriteInt(newSouls, 32)
-            net.Send(ply)
-            
-            print("[GSouls] Player " .. ply:Nick() .. " gained " .. amount .. " souls. Total: " .. newSouls)
+            GSouls:GrantSouls(ply, amount, statKey, npc:GetClass())
         end
     end
 end

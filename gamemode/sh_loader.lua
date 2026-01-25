@@ -18,6 +18,7 @@ end
 
 -- 1. Core Systems
 LoadFile("core/sh_util.lua", "shared")
+LoadFile("core/sh_npc_database.lua", "shared")
 LoadFile("core/sv_resources.lua", "server")
 LoadFile("core/sv_souls.lua", "server")
 LoadFile("core/sv_player.lua", "server")

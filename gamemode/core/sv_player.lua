@@ -101,6 +101,33 @@ local function CleanupPlayerNPC(ply)
     end
 end
 
+local function NetworkPlayerStats(ply)
+    if not IsValid(ply) then return end
+    
+    ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
+    ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
+    ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
+    ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
+
+    -- Network Kill Stats
+    ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
+    ply:SetNWInt("GSoulsKillsLesser", tonumber(ply:GetPData("GSoulsKillsLesser", 0)))
+    ply:SetNWInt("GSoulsKillsGreater", tonumber(ply:GetPData("GSoulsKillsGreater", 0)))
+    ply:SetNWInt("GSoulsKillsMiniBoss", tonumber(ply:GetPData("GSoulsKillsMiniBoss", 0)))
+    ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
+    ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
+    
+    -- Network Death Stats
+    ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
+    ply:SetNWInt("GSoulsDeathsLesser", tonumber(ply:GetPData("GSoulsDeathsLesser", 0)))
+    ply:SetNWInt("GSoulsDeathsGreater", tonumber(ply:GetPData("GSoulsDeathsGreater", 0)))
+    ply:SetNWInt("GSoulsDeathsMiniBoss", tonumber(ply:GetPData("GSoulsDeathsMiniBoss", 0)))
+    ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
+    ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
+    
+    ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+end
+
 function GM:PlayerInitialSpawn(ply)
     print("[GSouls] Player " .. ply:Nick() .. " has joined.")
     
@@ -118,16 +145,15 @@ function GM:PlayerInitialSpawn(ply)
     -- Delay slightly to ensure client is ready
     timer.Simple(1, function()
         if IsValid(ply) then
+            NetworkPlayerStats(ply)
             net.Start("gsouls_open_menu")
                 net.WriteBool(hasCharacter)
                 if hasCharacter then
                     net.WriteString(classID)
-                    -- For now, we'll send some default level/xp/stats
-                    -- In the future, these will be stored in PData or a DB
-                    net.WriteInt(ply:GetPData("GSoulsLevel", 1), 32)
-                    net.WriteInt(ply:GetPData("GSoulsXP", 0), 32)
-                    net.WriteInt(ply:GetPData("GSoulsSouls", 0), 32)
-                    net.WriteInt(ply:GetPData("GSoulsEstus", 1), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsLevel"), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsXP"), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsSouls"), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
                 end
             net.Send(ply)
         end
@@ -141,19 +167,7 @@ net.Receive("gsouls_select_class", function(len, ply)
     if classData then
         ply:SetNWString("GSoulsClass", classID)
         ply:SetPData("GSoulsClass", classID)
-        ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
-        ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
-        ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
-        ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
-
-        -- Network Kill/Death Stats
-        ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
-        ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
-        ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
-        ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
-        ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
-        ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
-        ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+        NetworkPlayerStats(ply)
 
         ply:UnLock()
         ply:SetNoDraw(false)
@@ -181,19 +195,7 @@ net.Receive("gsouls_load_game", function(len, ply)
         local classData = GSouls:GetClass(classID)
         if classData then
             ply:SetNWString("GSoulsClass", classID)
-            ply:SetNWInt("GSoulsSouls", tonumber(ply:GetPData("GSoulsSouls", 0)))
-            ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
-            ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
-            ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
-
-            -- Network Kill/Death Stats
-            ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
-            ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
-            ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
-            ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
-            ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
-            ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
-            ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+            NetworkPlayerStats(ply)
 
             ply:UnLock()
             ply:SetNoDraw(false)
@@ -226,24 +228,27 @@ net.Receive("gsouls_delete_character", function(len, ply)
     ply:RemovePData("GSoulsEstus")
     ply:RemovePData("GSoulsSouls")
     
-    -- Clear Kill/Death Stats
+    -- Clear Kill Stats
     ply:RemovePData("GSoulsKillsNPC")
+    ply:RemovePData("GSoulsKillsLesser")
+    ply:RemovePData("GSoulsKillsGreater")
+    ply:RemovePData("GSoulsKillsMiniBoss")
     ply:RemovePData("GSoulsKillsBoss")
     ply:RemovePData("GSoulsKillsPlayer")
+    
+    -- Clear Death Stats
     ply:RemovePData("GSoulsDeathsNPC")
+    ply:RemovePData("GSoulsDeathsLesser")
+    ply:RemovePData("GSoulsDeathsGreater")
+    ply:RemovePData("GSoulsDeathsMiniBoss")
     ply:RemovePData("GSoulsDeathsBoss")
     ply:RemovePData("GSoulsDeathsPlayer")
+    
     ply:RemovePData("GSoulsSoulsLost")
     
     -- Reset networked vars
     ply:SetNWString("GSoulsClass", "")
-    ply:SetNWInt("GSoulsKillsNPC", 0)
-    ply:SetNWInt("GSoulsKillsBoss", 0)
-    ply:SetNWInt("GSoulsKillsPlayer", 0)
-    ply:SetNWInt("GSoulsDeathsNPC", 0)
-    ply:SetNWInt("GSoulsDeathsBoss", 0)
-    ply:SetNWInt("GSoulsDeathsPlayer", 0)
-    ply:SetNWInt("GSoulsSoulsLost", 0)
+    NetworkPlayerStats(ply)
     
     -- Notify client to refresh menu
     net.Start("gsouls_open_menu")
@@ -255,14 +260,15 @@ net.Receive("gsouls_request_menu", function(len, ply)
     local classID = ply:GetPData("GSoulsClass")
     local hasCharacter = classID != nil
     
+    NetworkPlayerStats(ply)
     net.Start("gsouls_open_menu")
         net.WriteBool(hasCharacter)
         if hasCharacter then
             net.WriteString(classID)
-            net.WriteInt(tonumber(ply:GetPData("GSoulsLevel", 1)), 32)
-            net.WriteInt(tonumber(ply:GetPData("GSoulsXP", 0)), 32)
-            net.WriteInt(tonumber(ply:GetPData("GSoulsSouls", 0)), 32)
-            net.WriteInt(tonumber(ply:GetPData("GSoulsEstus", 1)), 32)
+            net.WriteInt(ply:GetNWInt("GSoulsLevel"), 32)
+            net.WriteInt(ply:GetNWInt("GSoulsXP"), 32)
+            net.WriteInt(ply:GetNWInt("GSoulsSouls"), 32)
+            net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
         end
     net.Send(ply)
 end)
@@ -567,20 +573,6 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
         net.Send(ply)
     end
     
-    if IsValid(attacker) and attacker:IsPlayer() then
-        if attacker == ply then 
-            attacker:AddFrags(-1) 
-        else 
-            attacker:AddFrags(1) 
-            
-            -- Increment Player Kills for attacker
-            local currentKills = tonumber(attacker:GetPData("GSoulsKillsPlayer", 0))
-            attacker:SetPData("GSoulsKillsPlayer", currentKills + 1)
-            attacker:SetNWInt("GSoulsKillsPlayer", currentKills + 1)
-        end
-    end
-
-    -- Handle Deaths Stats for victim
     if IsValid(attacker) then
         local realAttacker = attacker
         if attacker.GSoulsOwner and IsValid(attacker.GSoulsOwner) then
@@ -588,19 +580,53 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
         end
 
         if realAttacker:IsPlayer() then
-            if realAttacker != ply then
-                local currentDeaths = tonumber(ply:GetPData("GSoulsDeathsPlayer", 0))
-                ply:SetPData("GSoulsDeathsPlayer", currentDeaths + 1)
-                ply:SetNWInt("GSoulsDeathsPlayer", currentDeaths + 1)
+            if realAttacker == ply then 
+                realAttacker:AddFrags(-1) 
+            else 
+                -- Use helper to grant souls to attacker (victim's souls or minimum 1000)
+                local reward = math.max(1000, souls)
+                GSouls:GrantSouls(realAttacker, reward, "GSoulsKillsPlayer", ply:Nick())
+                realAttacker:AddFrags(1)
             end
-        elseif GSouls:IsBoss(attacker) then
-            local currentDeaths = tonumber(ply:GetPData("GSoulsDeathsBoss", 0))
-            ply:SetPData("GSoulsDeathsBoss", currentDeaths + 1)
-            ply:SetNWInt("GSoulsDeathsBoss", currentDeaths + 1)
-        else
-            local currentDeaths = tonumber(ply:GetPData("GSoulsDeathsNPC", 0))
-            ply:SetPData("GSoulsDeathsNPC", currentDeaths + 1)
-            ply:SetNWInt("GSoulsDeathsNPC", currentDeaths + 1)
+        end
+    end
+
+    -- Handle Deaths Stats for victim
+    if IsValid(attacker) then
+        local entType = GSouls:GetEntityType(attacker)
+        local statKey = "GSoulsDeathsNPC"
+        
+        if entType == GSOULS_TYPE_BOSS then
+            statKey = "GSoulsDeathsBoss"
+        elseif entType == GSOULS_TYPE_MINIBOSS then
+            statKey = "GSoulsDeathsMiniBoss"
+        elseif entType == GSOULS_TYPE_GREATER then
+            statKey = "GSoulsDeathsGreater"
+        elseif entType == GSOULS_TYPE_LESSER then
+            statKey = "GSoulsDeathsLesser"
+        elseif entType == GSOULS_TYPE_PLAYER then
+            local realAttacker = attacker
+            if attacker.GSoulsOwner and IsValid(attacker.GSoulsOwner) then
+                realAttacker = attacker.GSoulsOwner
+            end
+            if realAttacker != ply then
+                statKey = "GSoulsDeathsPlayer"
+            else
+                statKey = nil -- Suicide, don't track as type death
+            end
+        end
+
+        if statKey then
+            local currentDeaths = tonumber(ply:GetPData(statKey, 0))
+            ply:SetPData(statKey, currentDeaths + 1)
+            ply:SetNWInt(statKey, currentDeaths + 1)
+            
+            -- Also update generic NPC death counter if it's not a player
+            if entType != GSOULS_TYPE_PLAYER then
+                local currentNPC = tonumber(ply:GetPData("GSoulsDeathsNPC", 0))
+                ply:SetPData("GSoulsDeathsNPC", currentNPC + 1)
+                ply:SetNWInt("GSoulsDeathsNPC", currentNPC + 1)
+            end
         end
     end
 
