@@ -16,7 +16,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 ### Core Features
 
 - **Character Selection**: Choose from various starting classes with unique stats and equipment.
-- **Leveling System**: Earn XP from combat to increase your attributes.
+- **Leveling System**: Earn XP from combat to increase your attributes. Includes **Level Loss** - losing a level after a specific number of consecutive deaths to help balance the game against scaled NPCs.
 - **Combat**: Challenging encounters with random NPCs and scripted boss battles.
 - **Lock On System**: Ability to lock onto enemies for focused combat, mirroring the mechanics of Souls games.
 - **Cooperative Play**: Team up with other players to tackle difficult bosses.
@@ -71,6 +71,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [x] Create the character selection UI.
 - [ ] Implement the leveling system and attribute scaling.
     - Leveling: To level up your attributes, you must visit a Bonfire.
+    - Level Loss: Implement level reduction after consecutive deaths to balance dynamic NPC scaling to your skill level.
 - [x] Set up the database/persistence for player progress.
 - [ ] Implement Guild System.
 

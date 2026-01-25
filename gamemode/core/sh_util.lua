@@ -28,6 +28,21 @@ function GSouls:WrapText(text, font, maxWidth)
     return table.concat(lines, "\n")
 end
 
+-- Boss Detection Logic
+function GSouls:IsBoss(ent)
+    if not IsValid(ent) then return false end
+    if ent.IsBoss or ent.IsDrGBaseBoss or ent.IsDrGBoss then return true end
+    
+    -- Heuristic: If health is very high and it's a nextbot, it might be a boss
+    if ent:IsNextBot() and ent:GetMaxHealth() >= 2000 then return true end
+    
+    -- Check for boss-related categories
+    local category = ent.Category or ""
+    if string.find(string.lower(category), "boss") then return true end
+    
+    return false
+end
+
 -- String wrapping by character count (legacy/backup)
 function string.wrap(text, limit)
     limit = limit or 72

@@ -61,9 +61,11 @@ local function CreateTabMenu()
     showScoreboard = false
 
     local bgMat = Material("vgui/gradient-u")
+    local btnMat = Material("gsouls/gsouls-button.png", "smooth")
     local lineCol = Color(60, 60, 60, 255)
     local goldCol = Color(230, 180, 60)
-    local silverCol = Color(180, 180, 180)
+    local silverCol = Color(150, 150, 150)
+    local hoverCol = Color(235, 120, 30)
 
     function tabMenu:Paint(w, h)
         -- Main dark background
@@ -208,6 +210,29 @@ local function CreateTabMenu()
         end
     end
 
+    -- 4. Combat Statistics
+    CreateSectionHeader(statsArea, "Combat Statistics")
+    
+    local npcKills = LocalPlayer():GetNWInt("GSoulsKillsNPC", 0)
+    local bossKills = LocalPlayer():GetNWInt("GSoulsKillsBoss", 0)
+    local playerKills = LocalPlayer():GetNWInt("GSoulsKillsPlayer", 0)
+    local npcDeaths = LocalPlayer():GetNWInt("GSoulsDeathsNPC", 0)
+    local bossDeaths = LocalPlayer():GetNWInt("GSoulsDeathsBoss", 0)
+    local playerDeaths = LocalPlayer():GetNWInt("GSoulsDeathsPlayer", 0)
+    local soulsLostTotal = LocalPlayer():GetNWInt("GSoulsSoulsLost", 0)
+    
+    local totalKills = npcKills + bossKills + playerKills
+    local totalDeaths = npcDeaths + bossDeaths + playerDeaths
+    
+    CreateStatRow(statsArea, "Total Souls Lost", string.Comma(soulsLostTotal), Color(200, 100, 255))
+    CreateStatRow(statsArea, "NPC Kills", npcKills)
+    CreateStatRow(statsArea, "Boss Kills", bossKills, Color(255, 100, 100))
+    CreateStatRow(statsArea, "Player Kills", playerKills, Color(255, 50, 50))
+    
+    CreateStatRow(statsArea, "Deaths to NPCs", npcDeaths)
+    CreateStatRow(statsArea, "Deaths to Bosses", bossDeaths, Color(255, 100, 100))
+    CreateStatRow(statsArea, "Deaths to Players", playerDeaths, Color(255, 50, 50))
+
     -- Right Side: 3D Model View (Adjusted for better framing)
     local modelArea = vgui.Create("DModelPanel", contentSplit)
     modelArea:Dock(FILL)
@@ -251,12 +276,25 @@ local function CreateTabMenu()
             local hovered = self:IsHovered()
             local col = hovered and goldCol or silverCol
             
-            surface.SetDrawColor(col.r, col.g, col.b, hovered and 40 or 20)
-            surface.DrawRect(0, 0, w, h)
-            surface.SetDrawColor(col.r, col.g, col.b, 100)
-            surface.DrawOutlinedRect(0, 0, w, h, 1)
+            if hovered then
+                surface.SetMaterial(btnMat)
+                surface.SetDrawColor(hoverCol.r, hoverCol.g, hoverCol.b, 120)
+                
+                -- Draw button material (standardizing width to match main menu look)
+                local idealW = math.max(w, 450 * scale)
+                surface.DrawTexturedRect(w/2 - idealW/2, 0, idealW, h)
+
+                -- Selection glow
+                for i = 1, 3 do
+                    draw.SimpleText(text:upper(), "SoulsTabSmall", w/2, h/2, Color(col.r, col.g, col.b, 15 / i), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                end
+            end
             
             draw.SimpleText(text:upper(), "SoulsTabSmall", w/2, h/2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+        
+        function btn:OnCursorEntered()
+            LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
         end
         
         btn.DoClick = function()
@@ -285,13 +323,21 @@ local function CreateTabMenu()
     function scoreBtn:Paint(w, h)
         local hovered = self:IsHovered()
         local col = hovered and goldCol or silverCol
+        local text = self._Text:upper()
         
-        surface.SetDrawColor(col.r, col.g, col.b, hovered and 40 or 20)
-        surface.DrawRect(0, 0, w, h)
-        surface.SetDrawColor(col.r, col.g, col.b, 100)
-        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        if hovered then
+            surface.SetMaterial(btnMat)
+            surface.SetDrawColor(hoverCol.r, hoverCol.g, hoverCol.b, 120)
+            
+            local idealW = math.max(w, 450 * scale)
+            surface.DrawTexturedRect(w/2 - idealW/2, 0, idealW, h)
+
+            for i = 1, 3 do
+                draw.SimpleText(text, "SoulsTabSmall", w/2, h/2, Color(col.r, col.g, col.b, 15 / i), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+        end
         
-        draw.SimpleText(self._Text:upper(), "SoulsTabSmall", w/2, h/2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(text, "SoulsTabSmall", w/2, h/2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     -- Hint Text (Souls style)

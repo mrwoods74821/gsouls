@@ -58,6 +58,9 @@ net.Receive("gsouls_interact", function(len, ply)
         
         print("[GSouls] Player " .. ply:Nick() .. " retrieved " .. amount .. " souls.")
         
+        if ply.GSoulsLostEntity == lostSouls then
+            ply.GSoulsLostEntity = nil
+        end
         lostSouls:Remove()
     else
         print("[GSouls] No valid soul entity found within range.")
@@ -142,6 +145,16 @@ net.Receive("gsouls_select_class", function(len, ply)
         ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
         ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
         ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
+
+        -- Network Kill/Death Stats
+        ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
+        ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
+        ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
+        ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
+        ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
+        ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
+        ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+
         ply:UnLock()
         ply:SetNoDraw(false)
         
@@ -172,6 +185,16 @@ net.Receive("gsouls_load_game", function(len, ply)
             ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
             ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
             ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
+
+            -- Network Kill/Death Stats
+            ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
+            ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
+            ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
+            ply:SetNWInt("GSoulsDeathsNPC", tonumber(ply:GetPData("GSoulsDeathsNPC", 0)))
+            ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
+            ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
+            ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))
+
             ply:UnLock()
             ply:SetNoDraw(false)
             
@@ -203,8 +226,24 @@ net.Receive("gsouls_delete_character", function(len, ply)
     ply:RemovePData("GSoulsEstus")
     ply:RemovePData("GSoulsSouls")
     
+    -- Clear Kill/Death Stats
+    ply:RemovePData("GSoulsKillsNPC")
+    ply:RemovePData("GSoulsKillsBoss")
+    ply:RemovePData("GSoulsKillsPlayer")
+    ply:RemovePData("GSoulsDeathsNPC")
+    ply:RemovePData("GSoulsDeathsBoss")
+    ply:RemovePData("GSoulsDeathsPlayer")
+    ply:RemovePData("GSoulsSoulsLost")
+    
     -- Reset networked vars
     ply:SetNWString("GSoulsClass", "")
+    ply:SetNWInt("GSoulsKillsNPC", 0)
+    ply:SetNWInt("GSoulsKillsBoss", 0)
+    ply:SetNWInt("GSoulsKillsPlayer", 0)
+    ply:SetNWInt("GSoulsDeathsNPC", 0)
+    ply:SetNWInt("GSoulsDeathsBoss", 0)
+    ply:SetNWInt("GSoulsDeathsPlayer", 0)
+    ply:SetNWInt("GSoulsSoulsLost", 0)
     
     -- Notify client to refresh menu
     net.Start("gsouls_open_menu")
@@ -493,7 +532,13 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
     ply:AddDeaths(1)
     ply._GSoulsDeathTime = CurTime()
     
-    -- Handle Soul Loss
+    -- Standard Souls logic: previous lost souls disappear on ANY death, even if carrying 0 souls
+    if IsValid(ply.GSoulsLostEntity) then
+        ply.GSoulsLostEntity:Remove()
+        ply.GSoulsLostEntity = nil
+    end
+
+    -- Handle New Soul Loss
     local souls = tonumber(ply:GetPData("GSoulsSouls", 0))
     if souls > 0 then
         -- Drop Souls Entity
@@ -504,14 +549,16 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
             lostSouls:SetSoulOwner(ply)
             lostSouls:Spawn()
             
-            -- Remove any previous lost souls for this player
-            if IsValid(ply.GSoulsLostEntity) then
-                ply.GSoulsLostEntity:Remove()
-            end
             ply.GSoulsLostEntity = lostSouls
         end
 
-        -- Reset Souls
+        -- Update Total Souls Lost Statistic
+        local currentLostTotal = tonumber(ply:GetPData("GSoulsSoulsLost", 0))
+        local newLostTotal = currentLostTotal + souls
+        ply:SetPData("GSoulsSoulsLost", newLostTotal)
+        ply:SetNWInt("GSoulsSoulsLost", newLostTotal)
+
+        -- Reset Current Souls
         ply:SetPData("GSoulsSouls", 0)
         ply:SetNWInt("GSoulsSouls", 0)
         
@@ -521,7 +568,40 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
     end
     
     if IsValid(attacker) and attacker:IsPlayer() then
-        if attacker == ply then attacker:AddFrags(-1) else attacker:AddFrags(1) end
+        if attacker == ply then 
+            attacker:AddFrags(-1) 
+        else 
+            attacker:AddFrags(1) 
+            
+            -- Increment Player Kills for attacker
+            local currentKills = tonumber(attacker:GetPData("GSoulsKillsPlayer", 0))
+            attacker:SetPData("GSoulsKillsPlayer", currentKills + 1)
+            attacker:SetNWInt("GSoulsKillsPlayer", currentKills + 1)
+        end
+    end
+
+    -- Handle Deaths Stats for victim
+    if IsValid(attacker) then
+        local realAttacker = attacker
+        if attacker.GSoulsOwner and IsValid(attacker.GSoulsOwner) then
+            realAttacker = attacker.GSoulsOwner
+        end
+
+        if realAttacker:IsPlayer() then
+            if realAttacker != ply then
+                local currentDeaths = tonumber(ply:GetPData("GSoulsDeathsPlayer", 0))
+                ply:SetPData("GSoulsDeathsPlayer", currentDeaths + 1)
+                ply:SetNWInt("GSoulsDeathsPlayer", currentDeaths + 1)
+            end
+        elseif GSouls:IsBoss(attacker) then
+            local currentDeaths = tonumber(ply:GetPData("GSoulsDeathsBoss", 0))
+            ply:SetPData("GSoulsDeathsBoss", currentDeaths + 1)
+            ply:SetNWInt("GSoulsDeathsBoss", currentDeaths + 1)
+        else
+            local currentDeaths = tonumber(ply:GetPData("GSoulsDeathsNPC", 0))
+            ply:SetPData("GSoulsDeathsNPC", currentDeaths + 1)
+            ply:SetNWInt("GSoulsDeathsNPC", currentDeaths + 1)
+        end
     end
 
     if IsValid(ply.GSoulsNPC) and not ply.GSoulsNPC:IsDead() and not ply._GSoulsDying then
