@@ -127,6 +127,11 @@ function GSouls.Chat:CreateUI()
             GSouls.Chat.ActiveChannel = s.Channel
             LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 0.5)
             self:FilterChat()
+            
+            -- Re-focus the input so Escape and typing still work
+            if IsValid(self.Input) then
+                self.Input:RequestFocus()
+            end
         end
         
         self.ChannelButtons[chan.id] = btn
@@ -322,10 +327,13 @@ function GSouls.Chat:Close()
     
     self.Visible = false
     self.Frame:Stop()
-    self.Frame:AlphaTo(0, 0.15, 0)
-    self.Frame:SetMouseInputEnabled(false)
-    self.Frame:SetKeyboardInputEnabled(false)
-    self.Frame:KillFocus()
+    self.Frame:AlphaTo(0, 0.15, 0, function()
+        if IsValid(self.Frame) and not self.Visible then
+            self.Frame:SetMouseInputEnabled(false)
+            self.Frame:SetKeyboardInputEnabled(false)
+            self.Frame:KillFocus()
+        end
+    end)
     
     LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 0.5)
     hook.Run("FinishChat")

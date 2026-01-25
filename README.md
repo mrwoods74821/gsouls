@@ -81,7 +81,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Develop the prestige system and Estus Flask upgrades.
 
 ### Phase 5: Social & Polish
-- [ ] **Implement new Chatbox UI** (Next Task).
+- [x] **Implement new Chatbox UI**.
     - Features: Global, Local, Guild, and Command channels.
 - [ ] **Implement Guild System**.
 - [ ] Add more characters, items, and bosses.
