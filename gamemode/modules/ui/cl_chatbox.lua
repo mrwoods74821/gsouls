@@ -251,6 +251,9 @@ net.Receive("gsouls_chat_message", function()
     if IsValid(ply) then
         local color = team.GetColor(ply:Team())
         GSouls.Chat:AddMessage({ color, ply:Nick(), Color(255, 255, 255), ": " .. text }, channel)
+    else
+        -- System Message (ply is NULL)
+        GSouls.Chat:AddMessage({ Color(150, 150, 150), text }, channel)
     end
 end)
 

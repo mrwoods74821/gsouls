@@ -8,6 +8,14 @@ local function GetGuild(ply)
     return ply:GetPData("GSoulsGuild", "")
 end
 
+function GSouls:SendSystemMessage(ply, text)
+    net.Start("gsouls_chat_message")
+        net.WriteEntity(NULL)
+        net.WriteString(text)
+        net.WriteString("system")
+    if ply then net.Send(ply) else net.Broadcast() end
+end
+
 net.Receive("gsouls_chat_send", function(len, ply)
     local text = net.ReadString()
     local channel = net.ReadString()
@@ -41,7 +49,7 @@ net.Receive("gsouls_chat_send", function(len, ply)
                     
                     if not tr.Hit then
                         ent:SetPos(testPos)
-                        ply:ChatPrint("[GSouls] Attempting to unstuck...")
+                        GSouls:SendSystemMessage(ply, "Attempting to unstuck...")
                         foundPos = true
                         break
                     end
@@ -50,23 +58,23 @@ net.Receive("gsouls_chat_send", function(len, ply)
                 if not foundPos then
                     -- Fallback: move up slightly
                     ent:SetPos(pos + Vector(0, 0, 50))
-                    ply:ChatPrint("[GSouls] Attempting to unstuck (fallback)...")
+                    GSouls:SendSystemMessage(ply, "Attempting to unstuck (fallback)...")
                 end
             end
             return
         end
 
         if cmd == "/help" then
-            ply:ChatPrint("[GSouls] Available Commands:")
-            ply:ChatPrint(" - /unstuck: Move your character if stuck in the world.")
-            ply:ChatPrint(" - /respawn: Reset your character to the map spawn.")
-            ply:ChatPrint(" - /help: Display this list of commands.")
+            GSouls:SendSystemMessage(ply, "Available Commands:")
+            GSouls:SendSystemMessage(ply, " - /unstuck: Move your character if stuck in the world.")
+            GSouls:SendSystemMessage(ply, " - /respawn: Reset your character to the map spawn.")
+            GSouls:SendSystemMessage(ply, " - /help: Display this list of commands.")
             return
         end
 
         if cmd == "/respawn" then
             if IsValid(ply) then
-                ply:ChatPrint("[GSouls] Respawning...")
+                GSouls:SendSystemMessage(ply, "Respawning...")
                 ply:Spawn()
             end
             return
