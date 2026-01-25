@@ -217,7 +217,7 @@ function GSouls:SetupMainBackground(panel)
 
         -- Version Number
         if GSouls.Version then
-            draw.SimpleText("VER " .. GSouls.Version, "SoulsCopyright", w - 20, h - 20, Color(100, 100, 100, 100 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+            draw.SimpleText("Gamemode ver. " .. GSouls.Version, "SoulsCopyright", 40, 40, Color(100, 100, 100, 100 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
         end
 
         -- Fade in from black overlay (only at start)
