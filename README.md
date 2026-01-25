@@ -95,7 +95,3 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 ### Phase 6: Social & Polish
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.
-
----
-
-*Note: This project is in early development.*
