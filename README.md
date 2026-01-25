@@ -22,6 +22,8 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Economy**: Earn in-game currency through gameplay or via affordable microtransactions to unlock new characters.
 - **Prestige System**: Reset your progress to gain permanent bonuses, such as additional Estus Flask charges.
 - **Weapon System**: No default weapons; players must use what they find or what their character starts with.
+- **Chat System**: Completely new chatbox UI with Global, Local, Guild, and Command channels.
+- **Guild System**: Team up with others under a unified guild banner.
 
 ### Controls
 
@@ -59,6 +61,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [x] Estus Flask counter and item slot.
 - [ ] Level and Class display.
 - [x] "YOU DIED" death screen.
+- [x] Custom Chatbox (Global, Local, Guild, and Commands).
 
 ### Phase 2: Character & Stats
 - [x] Create the character selection UI.
@@ -77,7 +80,10 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Create the shop for purchasing new characters.
 - [ ] Develop the prestige system and Estus Flask upgrades.
 
-### Phase 5: Polish & Content
+### Phase 5: Social & Polish
+- [ ] **Implement new Chatbox UI** (Next Task).
+    - Features: Global, Local, Guild, and Command channels.
+- [ ] **Implement Guild System**.
 - [ ] Add more characters, items, and bosses.
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.

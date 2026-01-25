@@ -33,6 +33,9 @@ function GM:PlayerInitialSpawn(ply)
     
     -- Prevent initial spawn
     ply._GSoulsInMenu = true
+    ply:SetNoDraw(true)
+    ply:SetNotSolid(true)
+    ply:Lock() -- Lock them so they can't move or trigger things
     ply:KillSilent()
     ply:Spectate(OBS_MODE_ROAMING)
 
@@ -124,13 +127,21 @@ function GM:PlayerLoadout(ply)
 end
 
 function GM:PlayerSpawn(ply)
-    self.BaseClass.PlayerSpawn(self, ply)
-    
     -- If we are in the menu, don't do anything else (should be handled by spectator mode)
     if ply._GSoulsInMenu then 
+        ply:SetNoDraw(true)
+        ply:SetNotSolid(true)
         ply:Spectate(OBS_MODE_ROAMING)
         return 
     end
+
+    self.BaseClass.PlayerSpawn(self, ply)
+    
+    -- Ensure we are visible and solid when actually spawning
+    ply:SetNoDraw(false)
+    ply:SetNotSolid(false)
+    ply:UnLock()
+    ply:SetObserverMode(OBS_MODE_NONE)
 
     -- Strip everything just in case
     ply:StripWeapons()
@@ -249,6 +260,8 @@ end
 
 -- Override to prevent Gmod ragdoll and track death time
 function GM:DoPlayerDeath(ply, attacker, dmginfo)
+    if ply._GSoulsInMenu then return end
+    
     ply:AddDeaths(1)
     ply._GSoulsDeathTime = CurTime()
     
@@ -281,9 +294,16 @@ function GM:PlayerDeathThink(ply)
         return false
     end
 
+    -- If we are in the middle of a death animation/screen
     if ply._GSoulsDeathTime and CurTime() < ply._GSoulsDeathTime + 6 then
         return false
     end
+    
+    -- If we are loading a character, don't respawn yet
+    if ply:GetNWString("GSoulsClass", "") == "" and not ply._GSoulsInMenu then
+        return false
+    end
+
     return true
 end
 

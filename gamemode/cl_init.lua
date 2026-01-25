@@ -49,6 +49,7 @@ local hide = {
     ["CHudPoisonDamageIndicator"] = true,
     ["CHudSquadStatus"] = true,
     ["CHudGeiger"] = true,
+    ["CHudChat"] = true,
 }
 
 hook.Add("HUDShouldDraw", "GSouls_HideDefaultHUD", function(name)
