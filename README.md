@@ -57,7 +57,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 
 ### HUD Elements
 - [x] Health and Stamina bars (Dark Souls style).
-- [ ] Soul/Currency counter.
+- [x] Soul/Currency counter.
 - [x] Estus Flask counter and item slot.
 - [ ] Level and Class display.
 - [x] "YOU DIED" death screen.
