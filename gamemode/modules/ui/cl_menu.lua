@@ -350,8 +350,8 @@ function GSouls:SetupMainButtons()
     
     local buttons = {}
     
-    -- Check if the player is currently in-game (has a class assigned)
-    local isPlaying = LocalPlayer():GetNWString("GSoulsClass", "") ~= ""
+    -- Check if the player is currently in-game (has a class assigned and NOT in initial join menu)
+    local isPlaying = LocalPlayer():GetNWString("GSoulsClass", "") ~= "" and not LocalPlayer():GetNWBool("GSoulsInMenu", false)
     
     if isPlaying then
         -- While playing, show Continue instead of Load/New Game
@@ -641,14 +641,21 @@ function GSouls:ShowLoadDetails(charData)
         local currentY = 30 * scale
         draw.SimpleText(class.Name:upper(), "SoulsMenu", padding, currentY, Color(230, 180, 60, alpha))
         
+        -- Get derived stats for accurate preview
+        local stats = GSouls:GetDerivedStats(charData.attributes, class.NPCClass)
+
         currentY = currentY + 45 * scale
         -- Level and XP
         draw.SimpleText("LEVEL", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
         draw.SimpleText(charData.level, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
         
         currentY = currentY + 25 * scale
+        draw.SimpleText("HEALTH (HP)", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
+        draw.SimpleText(stats.HP, "SoulsStats", w - padding - 15 * scale, currentY, Color(255, 100, 100, alpha), TEXT_ALIGN_RIGHT)
+
+        currentY = currentY + 25 * scale
         draw.SimpleText("SOULS (XP)", "SoulsStats", padding + 15 * scale, currentY, Color(150, 150, 150, alpha))
-        draw.SimpleText(charData.xp, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
+        draw.SimpleText(string.Comma(charData.xp), "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
         
         -- Attributes Header
         currentY = currentY + 40 * scale
@@ -659,8 +666,9 @@ function GSouls:ShowLoadDetails(charData)
         draw.SimpleText("ATTRIBUTES", "SoulsMenu", padding, currentY, Color(150, 150, 150, alpha))
         
         currentY = currentY + 40 * scale
-        for stat, val in pairs(class.Stats) do
-            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15 * scale, currentY, Color(180, 180, 180, alpha))
+        for _, attr in ipairs(GSouls.Attributes) do
+            local val = charData.attributes[attr] or 10
+            draw.SimpleText(attr:upper(), "SoulsStats", padding + 15 * scale, currentY, Color(180, 180, 180, alpha))
             draw.SimpleText(val, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
             currentY = currentY + 24 * scale
         end
@@ -1286,8 +1294,9 @@ function GSouls:CreateDetailsPanel(class)
         
         currentY = currentY + 35 * scale -- Reduced gap (45 -> 35)
         -- Individual Stats
-        for stat, val in pairs(class.Stats) do
-            draw.SimpleText(stat:upper(), "SoulsStats", padding + 15 * scale, currentY, Color(180, 180, 180, alpha))
+        for _, attr in ipairs(GSouls.Attributes) do
+            local val = class.Stats[attr] or 10
+            draw.SimpleText(attr:upper(), "SoulsStats", padding + 15 * scale, currentY, Color(180, 180, 180, alpha))
             draw.SimpleText(val, "SoulsStats", w - padding - 15 * scale, currentY, Color(230, 180, 60, alpha), TEXT_ALIGN_RIGHT)
             currentY = currentY + 24 * scale -- Reduced stat gap (28 -> 24)
         end

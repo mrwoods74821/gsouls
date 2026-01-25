@@ -206,6 +206,31 @@ local function NetworkPlayerStats(ply)
     ply:SetNWInt("GSoulsLevel", tonumber(ply:GetPData("GSoulsLevel", 1)))
     ply:SetNWInt("GSoulsXP", tonumber(ply:GetPData("GSoulsXP", 0)))
     ply:SetNWInt("GSoulsEstus", tonumber(ply:GetPData("GSoulsEstus", 1)))
+    
+    local classID = ply:GetPData("GSoulsClass", "")
+    ply:SetNWString("GSoulsClass", classID)
+    
+    local classData = GSouls:GetClass(classID)
+    if classData and classData.NPCClass then
+        ply:SetNWString("GSoulsClassNPC", classData.NPCClass)
+    end
+
+    -- Network Character Attributes
+    local attrs = {}
+    for _, attr in ipairs(GSouls.Attributes) do
+        local val = tonumber(ply:GetPData("GSoulsAttr_" .. attr, 10))
+        ply:SetNWInt("GSoulsAttr_" .. attr, val)
+        attrs[attr] = val
+    end
+
+    -- Update derived stats (Max HP, etc.)
+    if classData then
+        local stats = GSouls:GetDerivedStats(attrs, classData.NPCClass)
+        ply:SetMaxHealth(stats.HP)
+        if not ply._GSoulsSpawning then
+            ply:SetHealth(math.min(ply:Health(), stats.HP))
+        end
+    end
 
     -- Network Kill Stats
     ply:SetNWInt("GSoulsKillsNPC", tonumber(ply:GetPData("GSoulsKillsNPC", 0)))
@@ -234,6 +259,7 @@ function GM:PlayerInitialSpawn(ply)
     
     -- Prevent initial spawn
     ply._GSoulsInMenu = true
+    ply:SetNWBool("GSoulsInMenu", true)
     ply:SetNoDraw(true)
     ply:SetNotSolid(true)
     ply:Lock() -- Lock them so they can't move or trigger things
@@ -252,6 +278,10 @@ function GM:PlayerInitialSpawn(ply)
                     net.WriteInt(ply:GetNWInt("GSoulsXP"), 32)
                     net.WriteInt(ply:GetNWInt("GSoulsSouls"), 32)
                     net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
+                    -- Send current attributes
+                    for _, attr in ipairs(GSouls.Attributes) do
+                        net.WriteInt(ply:GetNWInt("GSoulsAttr_" .. attr, 10), 32)
+                    end
                 end
             net.Send(ply)
         end
@@ -265,6 +295,15 @@ net.Receive("gsouls_select_class", function(len, ply)
     if classData then
         ply:SetNWString("GSoulsClass", classID)
         ply:SetPData("GSoulsClass", classID)
+        
+        -- Set Initial Stats
+        if classData.Stats then
+            for _, attr in ipairs(GSouls.Attributes) do
+                local val = classData.Stats[attr] or 10
+                ply:SetPData("GSoulsAttr_" .. attr, val)
+            end
+        end
+
         NetworkPlayerStats(ply)
 
         ply:UnLock()
@@ -272,6 +311,7 @@ net.Receive("gsouls_select_class", function(len, ply)
         
         -- Allow spawning now
         ply._GSoulsInMenu = false
+        ply:SetNWBool("GSoulsInMenu", false)
         ply._GSoulsLoadingCharacter = true
         
         -- Cleanup existing NPC if any
@@ -300,6 +340,7 @@ net.Receive("gsouls_load_game", function(len, ply)
             
             -- Allow spawning now
             ply._GSoulsInMenu = false
+            ply:SetNWBool("GSoulsInMenu", false)
             ply._GSoulsLoadingCharacter = true
             
             -- Cleanup existing NPC if any
@@ -326,6 +367,11 @@ net.Receive("gsouls_delete_character", function(len, ply)
     ply:RemovePData("GSoulsEstus")
     ply:RemovePData("GSoulsSouls")
     
+    -- Clear Attributes
+    for _, attr in ipairs(GSouls.Attributes) do
+        ply:RemovePData("GSoulsAttr_" .. attr)
+    end
+    
     -- Clear Kill Stats
     ply:RemovePData("GSoulsKillsNPC")
     ply:RemovePData("GSoulsKillsLesser")
@@ -346,6 +392,7 @@ net.Receive("gsouls_delete_character", function(len, ply)
     
     -- Reset networked vars
     ply:SetNWString("GSoulsClass", "")
+    ply:SetNWBool("GSoulsInMenu", true)
     NetworkPlayerStats(ply)
     
     -- Notify client to refresh menu
@@ -361,13 +408,17 @@ net.Receive("gsouls_request_menu", function(len, ply)
     NetworkPlayerStats(ply)
     net.Start("gsouls_open_menu")
         net.WriteBool(hasCharacter)
-        if hasCharacter then
-            net.WriteString(classID)
-            net.WriteInt(ply:GetNWInt("GSoulsLevel"), 32)
-            net.WriteInt(ply:GetNWInt("GSoulsXP"), 32)
-            net.WriteInt(ply:GetNWInt("GSoulsSouls"), 32)
-            net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
-        end
+                if hasCharacter then
+                    net.WriteString(classID)
+                    net.WriteInt(ply:GetNWInt("GSoulsLevel"), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsXP"), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsSouls"), 32)
+                    net.WriteInt(ply:GetNWInt("GSoulsEstus"), 32)
+                    -- Send current attributes
+                    for _, attr in ipairs(GSouls.Attributes) do
+                        net.WriteInt(ply:GetNWInt("GSoulsAttr_" .. attr, 10), 32)
+                    end
+                end
     net.Send(ply)
 end)
 
@@ -425,11 +476,11 @@ function GM:PlayerSpawn(ply)
     local classData = GSouls:GetClass(classID)
     
     if classData then
-        -- Default stats if missing
-        local vitality = (classData.Stats and classData.Stats.Vitality) or 10
-        ply:SetHealth(vitality * 10)
-        ply:SetMaxHealth(vitality * 10)
-
+        -- Calculate current stats
+        local stats = GSouls:GetPlayerStats(ply)
+        ply:SetMaxHealth(stats.HP)
+        ply:SetHealth(stats.HP)
+        
         -- Handle NPC Possession
         if classData.NPCClass then
             CleanupPlayerNPC(ply)
@@ -453,6 +504,10 @@ function GM:PlayerSpawn(ply)
                 npc:SetAngles(ply:GetAngles())
                 npc:Spawn()
                 npc:Activate()
+                
+                -- Sync NPC health with player health
+                npc:SetMaxHealth(stats.HP)
+                npc:SetHealth(stats.HP)
                 
                 -- Make NPC temporarily invulnerable until possessed
                 npc:SetNoTarget(true)

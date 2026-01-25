@@ -178,6 +178,7 @@ local function CreateTabMenu()
 
     local classID = LocalPlayer():GetNWString("GSoulsClass", "")
     local classData = GSouls:GetClass(classID)
+    local stats = GSouls:GetPlayerStats(LocalPlayer())
 
     -- 1. Player State
     CreateSectionHeader(statsArea, "Player")
@@ -192,22 +193,15 @@ local function CreateTabMenu()
     local curHP = LocalPlayer():Health()
     CreateStatRow(statsArea, "Health (HP)", curHP .. " / " .. maxHP, Color(255, 80, 80))
     
-    local endurance = (classData and classData.Stats and classData.Stats.Endurance) or 10
-    local maxStamina = endurance * 10
-    CreateStatRow(statsArea, "Stamina", maxStamina, Color(80, 255, 80))
+    CreateStatRow(statsArea, "Stamina", stats.Stamina, Color(80, 255, 80))
+    CreateStatRow(statsArea, "Equip Load", stats.EquipLoad, Color(200, 200, 200))
     CreateStatRow(statsArea, "Estus Flasks", LocalPlayer():GetNWInt("GSoulsEstus", 1), Color(100, 200, 255))
 
     -- 3. Attributes
     CreateSectionHeader(statsArea, "Attributes")
-    if classData and classData.Stats then
-        -- Sort stats to be consistent
-        local sortedStats = {}
-        for k, v in pairs(classData.Stats) do table.insert(sortedStats, { name = k, val = v }) end
-        table.sort(sortedStats, function(a, b) return a.name < b.name end)
-
-        for _, stat in ipairs(sortedStats) do
-            CreateStatRow(statsArea, stat.name, stat.val)
-        end
+    for _, attr in ipairs(GSouls.Attributes) do
+        local val = LocalPlayer():GetNWInt("GSoulsAttr_" .. attr, 10)
+        CreateStatRow(statsArea, attr, val)
     end
 
     -- 4. Combat Statistics

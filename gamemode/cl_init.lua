@@ -317,8 +317,12 @@ net.Receive("gsouls_open_menu", function()
             level = net.ReadInt(32),
             xp = net.ReadInt(32),
             souls = net.ReadInt(32),
-            estus = net.ReadInt(32)
+            estus = net.ReadInt(32),
+            attributes = {}
         }
+        for _, attr in ipairs(GSouls.Attributes) do
+            charData.attributes[attr] = net.ReadInt(32)
+        end
     end
     
     if GSouls and GSouls.OpenMainMenu then

@@ -123,7 +123,7 @@ function GSouls:OpenBonfireMenu()
             net.Start("gsouls_interact")
             net.SendToServer()
         end },
-        { "Level Up", function() end },
+        { "Level Up", function() GSouls:OpenLevelUpMenu() end },
         { "Attributes", function() end },
         { "Skill Tree", function() end },
         { "Warp", function() end }

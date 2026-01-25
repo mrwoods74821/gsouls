@@ -1,5 +1,17 @@
 GSouls = GSouls or {}
 
+-- Global Character Attributes
+GSouls.Attributes = {
+    "Vitality",
+    "Attunement",
+    "Endurance",
+    "Strength",
+    "Dexterity",
+    "Resistance",
+    "Intelligence",
+    "Faith"
+}
+
 -- Helper for text wrapping (pixel-based)
 function GSouls:WrapText(text, font, maxWidth)
     surface.SetFont(font)
