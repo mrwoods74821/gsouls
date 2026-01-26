@@ -17,33 +17,37 @@ local function LoadFile(path, realm)
 end
 
 -- 1. Core Systems
-LoadFile("core/sh_util.lua", "shared")
+LoadFile("core/sh_const.lua", "shared")
 LoadFile("core/sh_npc_database.lua", "shared")
+LoadFile("core/sh_util_entities.lua", "shared")
+LoadFile("core/sh_util_ui.lua", "shared")
 LoadFile("core/sv_resources.lua", "server")
+LoadFile("core/sv_networking.lua", "server")
+LoadFile("core/sv_possession.lua", "server")
 LoadFile("core/sv_souls.lua", "server")
+LoadFile("modules/stats/sv_stat_sync.lua", "server")
+LoadFile("modules/persistence/sv_character_manager.lua", "server")
+LoadFile("modules/interaction/sv_interaction.lua", "server")
+LoadFile("modules/commands/sv_commands.lua", "server")
 LoadFile("core/sv_player.lua", "server")
 LoadFile("core/sv_chat.lua", "server")
 
 -- Register Entities
-if SERVER then
-    AddCSLuaFile("entities/gsouls_lost_souls/shared.lua")
-    AddCSLuaFile("entities/gsouls_bonfire/shared.lua")
-end
-
--- Lost Souls
-ENT = {}
-include("entities/gsouls_lost_souls/shared.lua")
-scripted_ents.Register(ENT, "gsouls_lost_souls")
-ENT = nil
-
--- Bonfire
-ENT = {}
-include("entities/gsouls_bonfire/shared.lua")
-scripted_ents.Register(ENT, "gsouls_bonfire")
-ENT = nil
+LoadFile("sh_entity_loader.lua", "shared")
 
 -- 2. Modules
+LoadFile("modules/stats/sh_stat_calculator.lua", "shared")
 LoadFile("modules/classes/sh_classes.lua", "shared")
+
+-- Death System
+LoadFile("modules/death/sv_death_manager.lua", "server")
+LoadFile("modules/death/cl_death_system.lua", "client")
+
+-- HUD & Graphics
+LoadFile("modules/hud/cl_postprocess.lua", "client")
+LoadFile("modules/hud/cl_hud_manager.lua", "client")
+LoadFile("modules/hud/cl_possession_ui.lua", "client")
+
 LoadFile("modules/ui/cl_menu.lua", "client")
 LoadFile("modules/ui/cl_soulscounter.lua", "client")
 LoadFile("modules/ui/cl_xpcounter.lua", "client")

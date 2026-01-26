@@ -35,6 +35,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Area Displays**: When you enter a new area, it will display the area you are in briefly.
 - **Quality of Life UI**: Bonfire Lit screen, button prompts, tutorial prompts.
 - **Guild System**: Team up with others under a unified guild banner.
+- **Titles System**: Unlockable cosmetic titles that display alongside the player's name.
 - **Dynamic Music & Soundscapes**: Immersive audio system with area-specific music and custom soundscapes that function independently of the map. Includes dedicated combat and boss themes.
 
 ### Controls
@@ -108,7 +109,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 
 ### Phase 4: Economy & Prestige
 - [x] Implement the currency system.
-- [ ] Create the shop for purchasing new characters.
+- [ ] Create the shop for purchasing new characters and cosmetic Titles.
 - [ ] Develop the prestige system and Estus Flask upgrades.
 
 ### Phase 5: Audio & Immersion

@@ -1,12 +1,5 @@
 GSouls = GSouls or {}
 
--- NPC Type Constants
-GSOULS_TYPE_LESSER = 1
-GSOULS_TYPE_GREATER = 2
-GSOULS_TYPE_MINIBOSS = 3
-GSOULS_TYPE_BOSS = 4
-GSOULS_TYPE_PLAYER = 5
-
 -- NPC Database
 -- Mapping NPC class names to their respective types
 GSouls.NPCDB = {
@@ -88,34 +81,3 @@ GSouls.NPCDB = {
     ["drg_roach_ds1_plr_solaire"] = GSOULS_TYPE_PLAYER,
     ["drg_roach_ds1_plr_valorknight2"] = GSOULS_TYPE_PLAYER,
 }
-
--- Utility function to get entity type
-function GSouls:GetEntityType(ent)
-    if not IsValid(ent) then return nil end
-    
-    -- Check if it's a player
-    if ent:IsPlayer() then return GSOULS_TYPE_PLAYER end
-    
-    -- Check if it's a possessed NPC (controlled by a player)
-    if ent.GSoulsOwner and IsValid(ent.GSoulsOwner) then
-        return GSOULS_TYPE_PLAYER
-    end
-    
-    -- Check class name in database
-    local class = ent:GetClass()
-    if GSouls.NPCDB[class] then
-        return GSouls.NPCDB[class]
-    end
-    
-    -- Fallback to existing boss detection logic
-    if GSouls:IsBoss(ent) then
-        return GSOULS_TYPE_BOSS
-    end
-    
-    -- Default to Lesser Enemy if it's an NPC or NextBot but not in DB
-    if ent:IsNPC() or ent:IsNextBot() then
-        return GSOULS_TYPE_LESSER
-    end
-    
-    return nil
-end

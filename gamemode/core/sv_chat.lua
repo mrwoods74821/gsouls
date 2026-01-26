@@ -1,8 +1,5 @@
 -- Server-side chat routing for GSouls
 
-util.AddNetworkString("gsouls_chat_message")
-util.AddNetworkString("gsouls_chat_send")
-
 local function GetGuild(ply)
     -- Placeholder for guild system
     return ply:GetPData("GSoulsGuild", "")
@@ -24,62 +21,10 @@ net.Receive("gsouls_chat_send", function(len, ply)
     
     -- Handle commands
     if text:sub(1,1) == "/" then
-        local args = string.Explode(" ", text)
-        local cmd = args[1]:lower()
-        
-        if cmd == "/unstuck" then
-            local ent = ply.GSoulsNPC or ply
-            if IsValid(ent) then
-                local pos = ent:GetPos()
-                local searchRange = 50
-                local foundPos = false
-                
-                -- Simple unstuck: try to find a clear spot nearby
-                for i = 1, 8 do
-                    local ang = Angle(0, i * 45, 0)
-                    local testPos = pos + ang:Forward() * searchRange + Vector(0, 0, 10)
-                    
-                    local tr = util.TraceHull({
-                        start = testPos + Vector(0, 0, 50),
-                        endpos = testPos,
-                        mins = Vector(-16, -16, 0),
-                        maxs = Vector(16, 16, 72),
-                        filter = ent
-                    })
-                    
-                    if not tr.Hit then
-                        ent:SetPos(testPos)
-                        GSouls:SendSystemMessage(ply, "Attempting to unstuck...")
-                        foundPos = true
-                        break
-                    end
-                end
-                
-                if not foundPos then
-                    -- Fallback: move up slightly
-                    ent:SetPos(pos + Vector(0, 0, 50))
-                    GSouls:SendSystemMessage(ply, "Attempting to unstuck (fallback)...")
-                end
-            end
+        if GSouls:ExecuteCommand(ply, text) then
             return
         end
-
-        if cmd == "/help" then
-            GSouls:SendSystemMessage(ply, "Available Commands:")
-            GSouls:SendSystemMessage(ply, " - /unstuck: Move your character if stuck in the world.")
-            GSouls:SendSystemMessage(ply, " - /respawn: Reset your character to the map spawn.")
-            GSouls:SendSystemMessage(ply, " - /help: Display this list of commands.")
-            return
-        end
-
-        if cmd == "/respawn" then
-            if IsValid(ply) then
-                GSouls:SendSystemMessage(ply, "Respawning...")
-                ply:Spawn()
-            end
-            return
-        end
-        return
+        -- If command not found, just fall through (could add an error message)
     end
 
     -- Broadcast based on channel
@@ -134,13 +79,12 @@ hook.Add("PlayerCanSeePlayersChat", "GSouls_ChatRouting", function(text, bTeam, 
     return true
 end)
 
--- Help command or others can be added here
+-- Chat commands handling for default GMod chat
 hook.Add("PlayerSay", "GSouls_ChatCommands", function(ply, text, bTeam)
-    local lowText = text:lower()
-
-    if lowText == "/help" then
-        -- We could send a specialized message
-        return ""
+    if text:sub(1,1) == "/" then
+        if GSouls:ExecuteCommand(ply, text) then
+            return ""
+        end
     end
 
     -- Routing logic for prefix-based channels
