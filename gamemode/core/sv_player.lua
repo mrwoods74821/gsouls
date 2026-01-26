@@ -201,9 +201,9 @@ net.Receive("gsouls_apply_levelup", function(len, ply)
     
     local soundPath = "ginkleheim/eldenring/main/levelup.wav.mp3"
     if IsValid(ply.GSoulsNPC) then
-        ply.GSoulsNPC:EmitSound(soundPath, 80, 100, 1)
+        ply.GSoulsNPC:EmitSound(soundPath, 100, 100, 1)
     else
-        ply:EmitSound(soundPath, 80, 100, 1)
+        ply:EmitSound(soundPath, 100, 100, 1)
     end
 end)
 

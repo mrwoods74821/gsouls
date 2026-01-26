@@ -29,13 +29,19 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - **Inventory System**: Manage weapons, consumables, keys, and powerful talismans.
 - **Weapon System**: Dynamic weapon switching system. Characters can equip and swap between different weapons found in the world.
 - **Chat System**: Completely new chatbox UI with Global, Local, Guild, and Command channels.
+- **Subtitles**: When players talk in chat, it will appear as Dark Souls styled dialogue/subtitles.
+- **Gestures**: A system where players can perform gestures and emotes.
+- **Trading System**: Players can trade items with each other.
+- **Area Displays**: When you enter a new area, it will display the area you are in briefly.
+- **Quality of Life UI**: Bonfire Lit screen, button prompts, tutorial prompts.
 - **Guild System**: Team up with others under a unified guild banner.
 - **Dynamic Music & Soundscapes**: Immersive audio system with area-specific music and custom soundscapes that function independently of the map. Includes dedicated combat and boss themes.
 
 ### Controls
 
 - **M1**: Light Attack
-- **M2**: Shield / Parry
+- **M2**: Shield
+- **Shift + M2**: Parry
 - **R**: Use Estus Flask
 - **E**: Kick / Push Attack
 - **F**: Interact
@@ -71,6 +77,8 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [x] "YOU DIED" death screen.
 - [x] Basic respawning system.
 - [x] Custom Chatbox (Global, Local, Guild, and Commands).
+- [ ] Implement Subtitles system for chat dialogue.
+- [ ] Implement QoL UI (Bonfire Lit, Button Prompts, Tutorials).
 
 ### Phase 2: Character & Stats
 - [x] Create the character selection UI.
@@ -87,6 +95,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
     - Talismans: Equippable items for passive stat boosts.
 - [x] Set up the database/persistence for player progress.
 - [ ] Implement Guild System.
+- [ ] Implement Trading System.
 
 ### Phase 3: Combat & NPCs
 - [x] Implement DrGBase integration for combat mechanics.
@@ -98,7 +107,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [x] Implement NPC possession logic for specific character classes.
 
 ### Phase 4: Economy & Prestige
-- [ ] Implement the currency system.
+- [x] Implement the currency system.
 - [ ] Create the shop for purchasing new characters.
 - [ ] Develop the prestige system and Estus Flask upgrades.
 
@@ -106,7 +115,10 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Implement dynamic music system (Area-based).
 - [ ] Create custom soundscape system.
 - [ ] Add combat and boss music triggers.
+- [ ] Implement Area Display system.
 
 ### Phase 6: Social & Polish
+- [ ] Implement Subtitles system for chat dialogue.
+- [ ] Implement Gestures/Emotes system.
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.

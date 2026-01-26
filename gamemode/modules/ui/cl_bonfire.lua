@@ -2,7 +2,7 @@ GSouls = GSouls or {}
 
 local btnMat = Material("gsouls/gsouls-button.png", "smooth")
 
-local function CreateBonfireButton(parent, text, y, callback)
+local function CreateBonfireButton(parent, text, y, callback, isReturn)
     local btn = vgui.Create("DButton", parent)
     btn:SetText("")
     
@@ -47,7 +47,11 @@ local function CreateBonfireButton(parent, text, y, callback)
     end
     
     function btn:DoClick()
-        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        if isReturn then
+            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+        else
+            LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        end
         if callback then callback(self) end
     end
     
@@ -119,18 +123,16 @@ function GSouls:OpenBonfireMenu()
     
     local buttons = {
         { "Leave", function() 
-            LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
             net.Start("gsouls_interact")
             net.SendToServer()
-        end },
+        end, true },
         { "Level Up", function() GSouls:OpenLevelUpMenu() end },
         { "Flasks", function() end },
-        { "Skill Tree", function() end },
         { "Warp", function() end }
     }
     
     for _, data in ipairs(buttons) do
-        CreateBonfireButton(frame, data[1], currentY, data[2])
+        CreateBonfireButton(frame, data[1], currentY, data[2], data[3])
         currentY = currentY + spacing
     end
     

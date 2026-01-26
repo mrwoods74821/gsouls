@@ -2,7 +2,7 @@ GSouls = GSouls or {}
 
 local btnMat = Material("gsouls/gsouls-button.png", "smooth")
 
-local function CreateAttributeRow(parent, name, getVal, y, onClick)
+local function CreateAttributeRow(parent, name, getVal, y, onClick, colorOverrideFunc)
     local row = vgui.Create("DButton", parent)
     local scrH = ScrH()
     local scale = scrH / 1080
@@ -40,6 +40,10 @@ local function CreateAttributeRow(parent, name, getVal, y, onClick)
         local isChanged = tostring(origVal) != tostring(curVal)
         local label_color = (hovered and onClick) and color_hover or color_normal
         local val_color = isChanged and color_pending or label_color
+        
+        if colorOverrideFunc then
+            val_color = colorOverrideFunc() or val_color
+        end
         
         draw.SimpleText(name, "SoulsStats", 35 * scale, h / 2, Color(label_color.r, label_color.g, label_color.b, label_color.a * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         draw.SimpleText(curVal, "SoulsStats", w - 35 * scale, h / 2, Color(val_color.r, val_color.g, val_color.b, val_color.a * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
@@ -197,6 +201,11 @@ function GSouls:OpenLevelUpMenu()
         else
             LocalPlayer():ChatPrint("Not enough XP!")
         end
+    end, function()
+        local cost = GSouls:GetRequiredXP(pendingLevel)
+        if pendingXP < cost then
+            return Color(255, 50, 50)
+        end
     end)
     p1Y = p1Y + p1Spacing
     
@@ -242,6 +251,7 @@ function GSouls:OpenLevelUpMenu()
     end
     function acceptBtn:DoClick()
         if pendingLevel == origLevel and pendingAttrPoints == origAttrPoints then
+            LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
             GSouls:CloseLevelUpMenu()
             return
         end
@@ -255,7 +265,7 @@ function GSouls:OpenLevelUpMenu()
             end
         net.SendToServer()
 
-        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+        -- We don't play the select sound here because the server plays a level-up sound
         GSouls:CloseLevelUpMenu()
     end
 
