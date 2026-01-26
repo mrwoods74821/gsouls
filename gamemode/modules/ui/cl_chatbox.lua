@@ -200,6 +200,11 @@ function GSouls.Chat:CreateUI()
                 return
             end
 
+            -- If it's a command, add it to history locally immediately
+            if text:sub(1,1) == "/" then
+                self:AddMessage({ Color(230, 180, 60), text }, "command")
+            end
+
             net.Start("gsouls_chat_send")
                 net.WriteString(text)
                 net.WriteString(GSouls.Chat.ActiveChannel)
@@ -227,7 +232,11 @@ function GSouls.Chat:AddMessage(parts, channel)
     if #self.History > 100 then table.remove(self.History, 1) end
 
     if IsValid(self.Frame) then
-        self:FilterChat()
+        -- Only refresh the UI if the message belongs to the currently active tab
+        -- or if it's a system message (which usually appears in all tabs or global)
+        if self.ActiveChannel == channel or channel == "system" then
+            self:FilterChat()
+        end
         
         -- Show chat briefly if hidden
         if not self.Visible then
@@ -254,7 +263,7 @@ function GSouls.Chat:FilterChat()
     if chatWide <= 0 then chatWide = CHAT_WIDTH - SIDEBAR_WIDTH - 20 end
 
     for _, msg in ipairs(self.History) do
-        if self.ActiveChannel == "global" or msg.channel == self.ActiveChannel or msg.channel == "system" then
+        if msg.channel == self.ActiveChannel or msg.channel == "system" then
             local panel = self.TextList:Add("DPanel")
             panel:SetWide(chatWide)
             panel:SetPaintBackground(false)
@@ -304,6 +313,8 @@ end
 function GSouls.Chat:Open()
     if not IsValid(self.Frame) then self:CreateUI() end
     
+    self:FilterChat()
+    
     timer.Remove("GSoulsChatFade")
     self.Visible = true
     self.Frame:Stop()
@@ -351,13 +362,7 @@ end
 hook.Add("PlayerBindPress", "GSouls_ChatBinds", function(ply, bind, pressed)
     if not pressed then return end
 
-    if bind == "messagemode" then
-        GSouls.Chat:Open()
-        return true
-    end
-    
-    if bind == "messagemode2" then
-        GSouls.Chat.ActiveChannel = "local"
+    if bind == "messagemode" or bind == "messagemode2" then
         GSouls.Chat:Open()
         return true
     end

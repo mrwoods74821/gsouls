@@ -5,11 +5,11 @@ local function GetGuild(ply)
     return ply:GetPData("GSoulsGuild", "")
 end
 
-function GSouls:SendSystemMessage(ply, text)
+function GSouls:SendSystemMessage(ply, text, channel)
     net.Start("gsouls_chat_message")
         net.WriteEntity(NULL)
         net.WriteString(text)
-        net.WriteString("system")
+        net.WriteString(channel or "system")
     if ply then net.Send(ply) else net.Broadcast() end
 end
 
@@ -20,11 +20,12 @@ net.Receive("gsouls_chat_send", function(len, ply)
     if not IsValid(ply) or text == "" then return end
     
     -- Handle commands
-    if text:sub(1,1) == "/" then
+    if text:sub(1,1) == "/" or text:sub(1,1) == "!" then
         if GSouls:ExecuteCommand(ply, text) then
             return
         end
         -- If command not found, just fall through (could add an error message)
+        if channel == "command" then return end
     end
 
     -- Broadcast based on channel

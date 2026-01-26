@@ -11,6 +11,7 @@ resource.AddFile("sound/gsouls/gsouls-start.mp3")
 resource.AddFile("sound/gsouls/gsouls-rollover.mp3")
 resource.AddFile("sound/gsouls/gsouls-select.mp3")
 resource.AddFile("sound/gsouls/gsouls-return.mp3")
+resource.AddFile("sound/ginkleheim/eldenring/main/spawn.wav.mp3")
 resource.AddFile("sound/ginkleheim/eldenring/main/levelup.wav.mp3")
 resource.AddFile("sound/ginkleheim/eldenring/main/levellost.wav.mp3")
 resource.AddFile("resource/fonts/OptimusPrinceps.ttf")
@@ -37,5 +38,11 @@ resource.AddFile("materials/models/dwdarksouls/bonfireblend/skeleton normal.vtf"
 resource.AddFile("materials/models/dwdarksouls/bonfireblend/skeleton specular.vtf")
 resource.AddFile("sound/dwdarksouls/bonfire/bonfirewav.wav")
 resource.AddFile("particles/dwdarksouls/fire_01.pcf")
+
+-- Particle Systems Registration
+if SERVER then
+    game.AddParticles("particles/dwdarksouls/fire_01.pcf")
+    game.AddParticles("particles/nito.pcf")
+end
 
 print("[GSouls] Resources Registered")

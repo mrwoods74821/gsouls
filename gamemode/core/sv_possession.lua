@@ -23,6 +23,7 @@ function GSouls:CleanupPlayerNPC(ply)
 
         if IsValid(npc) then
             npc.GSoulsOwner = nil
+            npc:StopParticles()
             -- Explicitly clear DrGBase possession vars on player to avoid "already possessing" errors
             if ply.SetNW2Entity then
                 ply:SetNW2Entity("DrGBasePossessing", NULL)
@@ -138,7 +139,19 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
                 
                 -- Use coroutine to ensure spawn animation plays fully
                 npc:CallInCoroutine(function(s)
+                    if s.PrecacheParticleSystem then
+                        s:PrecacheParticleSystem("ds3_cinder_bless_cast")
+                    end
+                    
+                    -- Try to find a chest attachment, fallback to generic indices
+                    local attach = s:LookupAttachment("chest")
+                    if attach == 0 then attach = s:LookupAttachment("forward") end
+                    if attach == 0 then attach = 3 end -- Index 3 is commonly the chest for these NPCs
+                    
+                    ParticleEffectAttach("ds3_cinder_bless_cast", PATTACH_POINT_FOLLOW, s, attach)
+                    
                     s:PlaySequenceAndWait("spawn")
+                    s:StopParticles()
                 end)
                 
                 -- Freeze player movement during spawn animation
