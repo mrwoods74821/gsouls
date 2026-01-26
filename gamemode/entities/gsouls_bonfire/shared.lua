@@ -55,11 +55,10 @@ if SERVER then
         if IsValid(ply) and GSouls.GrantXP and not self.AlreadyGaveXP then
             GSouls:GrantXP(ply, GSouls.XPRewards.Bonfire, "Lighting a bonfire")
             self.AlreadyGaveXP = true
-        end
 
-        -- Restoration Logic
-        if IsValid(ply) then
-            self:Rest(ply)
+            -- Trigger "BONFIRE LIT" UI for the player who lit it
+            net.Start("gsouls_bonfire_lit")
+            net.Send(ply)
         end
     end
 

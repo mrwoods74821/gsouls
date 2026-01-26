@@ -202,6 +202,9 @@ local deathTime = 0
 local isLevelLost = false
 local levelLostTime = 0
 
+local isBonfireLit = false
+local bonfireLitTime = 0
+
 net.Receive("gsouls_player_died", function()
     isDead = true
     deathTime = CurTime()
@@ -212,6 +215,11 @@ net.Receive("gsouls_level_lost", function()
     isLevelLost = true
     levelLostTime = CurTime()
     -- Sound is played from server spatialized
+end)
+
+net.Receive("gsouls_bonfire_lit", function()
+    isBonfireLit = true
+    bonfireLitTime = CurTime()
 end)
 
 hook.Add("HUDPaint", "GSouls_DeathScreen", function()
@@ -304,6 +312,45 @@ hook.Add("HUDPaint", "GSouls_DeathScreen", function()
                 
                 local textColor = Color(180, 20, 20, alpha) -- Brighter red for level lost
                 draw.SimpleText("LEVEL LOST", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            cam.PopModelMatrix()
+        end
+    end
+
+    -- 3. Handle BONFIRE LIT Screen
+    if isBonfireLit then
+        local elapsed = curTime - bonfireLitTime
+        local fadeTime = 1.0
+        local displayTime = 5.0
+        
+        if elapsed >= displayTime then
+            isBonfireLit = false
+            return
+        end
+
+        local alpha = 0
+        if elapsed < fadeTime then
+            alpha = (elapsed / fadeTime) * 255
+        elseif elapsed < 4.0 then
+            alpha = 255
+        else
+            alpha = 255 * (1 - (elapsed - 4.0) / 1.0)
+        end
+
+        if alpha > 0 then
+            local zoom = 1.0 + (elapsed / displayTime) * 0.1
+            local mat = Matrix()
+            mat:Translate(Vector(centerX, centerY, 0))
+            mat:Scale(Vector(zoom, zoom, 1))
+            mat:Translate(Vector(-centerX, -centerY, 0))
+
+            cam.PushModelMatrix(mat)
+                surface.SetMaterial(deathMat)
+                surface.SetDrawColor(255, 255, 255, alpha) -- Banner alpha
+                local imgH = h * 0.25
+                surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+                
+                local textColor = Color(230, 180, 60, alpha) -- Golden Souls color
+                draw.SimpleText("BONFIRE LIT", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             cam.PopModelMatrix()
         end
     end

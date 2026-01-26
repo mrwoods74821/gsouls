@@ -15,6 +15,7 @@ util.AddNetworkString("gsouls_interact")
 util.AddNetworkString("gsouls_bonfire_menu")
 util.AddNetworkString("gsouls_apply_levelup")
 util.AddNetworkString("gsouls_level_lost")
+util.AddNetworkString("gsouls_bonfire_lit")
 
 local function NetworkPlayerStats(ply)
     if not IsValid(ply) then return end
