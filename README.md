@@ -97,7 +97,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 - [x] Basic respawning system.
 - [x] Custom Chatbox (Global, Local, Guild, and Commands).
 - [ ] Implement Subtitles system for chat dialogue.
-- [ ] Implement QoL UI (Bonfire Lit, Button Prompts, Tutorials).
+- [x] Implement QoL UI (Bonfire Lit, Button Prompts).
 
 ### Phase 2: Character & Stats
 - [x] Create the character selection UI.

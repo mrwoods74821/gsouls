@@ -243,17 +243,7 @@ function GSouls.Chat:AddMessage(parts, channel)
 end
 
 net.Receive("gsouls_chat_message", function()
-    local ply = net.ReadEntity()
-    local text = net.ReadString()
-    local channel = net.ReadString()
-    
-    if IsValid(ply) then
-        local color = team.GetColor(ply:Team())
-        GSouls.Chat:AddMessage({ color, ply:Nick(), Color(255, 255, 255), ": " .. text }, channel)
-    else
-        -- System Message (ply is NULL)
-        GSouls.Chat:AddMessage({ Color(150, 150, 150), text }, channel)
-    end
+    -- Subtitle system handles the message now
 end)
 
 function GSouls.Chat:FilterChat()
