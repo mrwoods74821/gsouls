@@ -42,6 +42,7 @@ local _nextToggle = 0
 
 -- Assets
 local btnMat = Material("gsouls/gsouls-button.png", "smooth")
+local itemMat = Material("gsouls/gsouls-item.png", "smooth")
 local goldCol = Color(230, 180, 60)
 local silverCol = Color(150, 150, 150)
 local hoverCol = Color(235, 120, 30)
@@ -277,9 +278,9 @@ function GSouls:CreateInventoryView(parent)
     itemTypeLabel:SetTall(20 * scale)
     itemTypeLabel:DockMargin(0, 2 * scale, 0, 0)
 
-    local function CreateEquipSlot(p, name, x, y, size, category)
+    local function CreateEquipSlot(p, name, x, y, w, h, category)
         local slot = vgui.Create("DPanel", p)
-        slot:SetSize(size, size)
+        slot:SetSize(w, h)
         slot:SetPos(x, y)
         function slot:Paint(w, h)
             local hovered = self:IsHovered()
@@ -295,16 +296,9 @@ function GSouls:CreateInventoryView(parent)
                 surface.SetDrawColor(40, 40, 40, 200 * alpha)
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
             end
-            surface.SetDrawColor(25, 25, 25, 180 * alpha)
-            draw.NoTexture()
-            local poly = {}
-            local sides = 12
-            local radius = w * 0.42
-            for i = 0, sides do
-                local ang = math.rad(i / sides * 360)
-                table.insert(poly, { x = w/2 + math.cos(ang) * radius, y = h/2 + math.sin(ang) * (radius * 0.35) + (h * 0.28) })
-            end
-            surface.DrawPoly(poly)
+            surface.SetDrawColor(255, 255, 255, 180 * alpha)
+            surface.SetMaterial(itemMat)
+            surface.DrawTexturedRect(0, 0, w, h)
         end
         slot.OnCursorEntered = function()
             LocalPlayer():EmitSound("gsouls/gsouls-rollover.mp3", 0, 100, 1)
@@ -320,56 +314,75 @@ function GSouls:CreateInventoryView(parent)
         return slot
     end
 
-    local slotSize = 90 * scale
+    local slotSizeW = 93 * scale
+    local slotSizeH = 110 * scale
     local spacing = 8 * scale
     local itemRows = 4
-    local itemCols = 9
+    local itemCols = 8
     
     local gridContainer = vgui.Create("DPanel", leftArea)
     gridContainer:Dock(FILL)
     gridContainer:SetPaintBackground(false)
 
-    local supportArea = vgui.Create("DPanel", gridContainer)
+    local supportArea = vgui.Create("DScrollPanel", gridContainer)
     supportArea:Dock(FILL)
     supportArea:SetPaintBackground(false)
 
+    local sbar = supportArea:GetVBar()
+    function sbar:Paint() end
+    function sbar.btnUp:Paint() end
+    function sbar.btnDown:Paint() end
+    function sbar.btnGrip:Paint() end
+
     -- Row 1: Estus + 3 Quick Items
     local row1Y = 20 * scale
-    CreateEquipSlot(supportArea, "ESTUS", 0, row1Y, slotSize, "Quick Item")
+    CreateEquipSlot(supportArea, "ESTUS", 0, row1Y, slotSizeW, slotSizeH, "Quick Item")
     for i = 1, 3 do
-        CreateEquipSlot(supportArea, "QUICK ITEM " .. i, i * (slotSize + spacing), row1Y, slotSize, "Quick Item")
+        CreateEquipSlot(supportArea, "QUICK ITEM " .. i, i * (slotSizeW + spacing), row1Y, slotSizeW, slotSizeH, "Quick Item")
     end
 
     -- Divider 1
     local hDiv1 = vgui.Create("DPanel", supportArea)
-    hDiv1:SetSize(slotSize * itemCols + spacing * (itemCols - 1), 2)
-    hDiv1:SetPos(0, row1Y + slotSize + 10 * scale)
+    hDiv1:SetSize(slotSizeW * itemCols + spacing * (itemCols - 1), 2)
+    hDiv1:SetPos(0, row1Y + slotSizeH + 10 * scale)
     function hDiv1:Paint(w, h) surface.SetDrawColor(lineCol) surface.DrawRect(0, 0, w, h) end
 
-    -- Row 2: Regular Items (5 rows of 9)
-    local itemYBase = row1Y + slotSize + 20 * scale
+    -- Row 2: Items (4 rows of 9)
+    local itemYBase = row1Y + slotSizeH + 20 * scale
     for r = 0, itemRows - 1 do
-        local rowY = itemYBase + r * (slotSize + spacing)
+        local rowY = itemYBase + r * (slotSizeH + spacing)
         for c = 1, itemCols do
             local itemIndex = r * itemCols + c
-            CreateEquipSlot(supportArea, "ITEM " .. itemIndex, (c-1) * (slotSize + spacing), rowY, slotSize, "Item")
+            CreateEquipSlot(supportArea, "ITEM " .. itemIndex, (c-1) * (slotSizeW + spacing), rowY, slotSizeW, slotSizeH, "Item")
         end
     end
 
     -- Divider 2
-    local itemsTotalHeight = itemRows * slotSize + (itemRows - 1) * spacing
+    local itemsTotalHeight = itemRows * slotSizeH + (itemRows - 1) * spacing
     local hDiv2 = vgui.Create("DPanel", supportArea)
-    hDiv2:SetSize(slotSize * itemCols + spacing * (itemCols - 1), 2)
+    hDiv2:SetSize(slotSizeW * itemCols + spacing * (itemCols - 1), 2)
     hDiv2:SetPos(0, itemYBase + itemsTotalHeight + 10 * scale)
     function hDiv2:Paint(w, h) surface.SetDrawColor(lineCol) surface.DrawRect(0, 0, w, h) end
 
     -- Row 3: Rings & Talismans
     local ringY = itemYBase + itemsTotalHeight + 20 * scale
     for i = 1, 2 do
-        CreateEquipSlot(supportArea, "RING " .. i, (i - 1) * (slotSize + spacing), ringY, slotSize, "Ring")
+        CreateEquipSlot(supportArea, "RING " .. i, (i - 1) * (slotSizeW + spacing), ringY, slotSizeW, slotSizeH, "Ring")
     end
     for i = 1, 2 do
-        CreateEquipSlot(supportArea, "TALISMAN " .. i, (i + 1) * (slotSize + spacing), ringY, slotSize, "Talisman")
+        CreateEquipSlot(supportArea, "TALISMAN " .. i, (i + 1) * (slotSizeW + spacing), ringY, slotSizeW, slotSizeH, "Talisman")
+    end
+
+    -- Divider 3
+    local hDiv3 = vgui.Create("DPanel", supportArea)
+    hDiv3:SetSize(slotSizeW * itemCols + spacing * (itemCols - 1), 2)
+    hDiv3:SetPos(0, ringY + slotSizeH + 10 * scale)
+    function hDiv3:Paint(w, h) surface.SetDrawColor(lineCol) surface.DrawRect(0, 0, w, h) end
+
+    -- Row 4: Key Items
+    local keyY = ringY + slotSizeH + 20 * scale
+    for i = 1, itemCols do
+        CreateEquipSlot(supportArea, "KEY ITEM " .. i, (i - 1) * (slotSizeW + spacing), keyY, slotSizeW, slotSizeH, "Key Item")
     end
 end
 
