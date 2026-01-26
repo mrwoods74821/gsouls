@@ -1352,7 +1352,7 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
     local scrW, scrH = ScrW(), ScrH()
     local scale = scrH / 1080
     
-    local overlay = vgui.Create("DPanel", self.MainPanel)
+    local overlay = vgui.Create("DPanel")
     overlay:SetSize(scrW, scrH)
     overlay:SetAlpha(0)
     overlay:AlphaTo(255, 0.2, 0)
@@ -1360,7 +1360,8 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
     overlay:SetZPos(100)
     
     function overlay:Paint(w, h)
-        surface.SetDrawColor(0, 0, 0, 220)
+        local alphaFrac = self:GetAlpha() / 255
+        surface.SetDrawColor(0, 0, 0, 220 * alphaFrac)
         surface.DrawRect(0, 0, w, h)
     end
     
@@ -1370,15 +1371,18 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
     box:Center()
     
     function box:Paint(w, h)
-        -- Stone Frame
-        surface.SetDrawColor(10, 10, 10, 255)
+        local alpha = self:GetParent():GetAlpha()
+        
+        -- Dark Inner
+        surface.SetDrawColor(10, 10, 10, 220 * (alpha / 255))
         surface.DrawRect(0, 0, w, h)
         
-        surface.SetDrawColor(50, 50, 50, 255)
+        -- Frame/Border (Stone-ish)
+        surface.SetDrawColor(50, 50, 50, 255 * (alpha / 255))
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
         -- Corner highlights
-        surface.SetDrawColor(80, 80, 80, 255)
+        surface.SetDrawColor(80, 80, 80, 255 * (alpha / 255))
         surface.DrawRect(0, 0, 15 * scale, 2)
         surface.DrawRect(0, 0, 2, 15 * scale)
         surface.DrawRect(w - 15 * scale, 0, 15 * scale, 2)
@@ -1388,7 +1392,13 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
         surface.DrawRect(w - 15 * scale, h - 2, 15 * scale, 2)
         surface.DrawRect(w - 2, h - 15 * scale, 2, 15 * scale)
         
-        draw.SimpleText(title, "SoulsMenu", w/2, 35 * scale, Color(230, 180, 60), TEXT_ALIGN_CENTER)
+        -- Background lines
+        surface.SetDrawColor(30, 30, 30, 100 * (alpha / 255))
+        for i = 0, h, 40 * scale do
+            surface.DrawRect(0, i, w, 1)
+        end
+        
+        draw.SimpleText(title, "SoulsMenu", w/2, 35 * scale, Color(230, 180, 60, alpha), TEXT_ALIGN_CENTER)
     end
     
     local content = vgui.Create("DLabel", box)

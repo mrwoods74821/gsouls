@@ -113,7 +113,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
     - Keys: Progression items for gated areas and Dungeon Raids.
     - Talismans: Equippable items for passive stat boosts.
 - [x] Set up the database/persistence for player progress.
-- [ ] Implement Guild System.
+- [x] Implement Guild System.
 - [ ] Implement Trading System.
 - [ ] Implement Gestures/Emotes system.
 

@@ -15,6 +15,11 @@ function GM:PlayerInitialSpawn(ply)
     ply:KillSilent()
     ply:Spectate(OBS_MODE_ROAMING)
 
+    -- Sync Guild Data
+    if GSouls and GSouls.SyncGuildData then
+        GSouls:SyncGuildData(ply)
+    end
+
     -- Delay slightly to ensure client is ready
     timer.Simple(1, function()
         if IsValid(ply) then

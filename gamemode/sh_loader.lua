@@ -35,6 +35,9 @@ LoadFile("core/sv_chat.lua", "server")
 -- Register Entities
 LoadFile("sh_entity_loader.lua", "shared")
 
+-- Guild System
+LoadFile("modules/ui/sh_guild_system.lua", "shared")
+
 -- 2. Modules
 LoadFile("modules/stats/sh_stat_calculator.lua", "shared")
 LoadFile("modules/classes/sh_classes.lua", "shared")
@@ -54,6 +57,7 @@ LoadFile("modules/ui/cl_xpcounter.lua", "client")
 LoadFile("modules/ui/cl_bonfire.lua", "client")
 LoadFile("modules/ui/cl_levelup.lua", "client")
 LoadFile("modules/ui/cl_chatbox.lua", "client")
+LoadFile("modules/ui/cl_guild_system.lua", "client")
 LoadFile("modules/ui/cl_tabmenu.lua", "client")
 LoadFile("modules/ui/cl_prompts.lua", "client")
 LoadFile("modules/ui/cl_subtitles.lua", "client")

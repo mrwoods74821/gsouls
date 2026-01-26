@@ -13,6 +13,25 @@ hook.Add("PlayerButtonDown", "GSouls_InteractButton", function(ply, button)
     if IsFirstTimePredicted() and button == KEY_F then
         net.Start("gsouls_interact")
         net.SendToServer()
+    elseif IsFirstTimePredicted() and button == KEY_F4 then
+        if GSouls and GSouls.OpenGuildMenu then
+            if IsValid(GSouls.GuildMenuFrame) then
+                LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
+                local frame = GSouls.GuildMenuFrame
+                frame:AlphaTo(0, 0.2, 0, function()
+                    if IsValid(frame) then frame:Remove() end
+                    GSouls.GuildMenuFrame = nil
+                end)
+            else
+                -- Add a debounce delay
+                local curTime = CurTime()
+                if (GSouls.LastGuildMenuToggle or 0) + 0.5 > curTime then return end
+                GSouls.LastGuildMenuToggle = curTime
+                
+                LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
+                GSouls:OpenGuildMenu()
+            end
+        end
     end
 end)
 
