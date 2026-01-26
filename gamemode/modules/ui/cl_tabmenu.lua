@@ -484,21 +484,27 @@ function GSouls:CreateScoreboardView(parent)
         surface.DrawRect(0, h-2, w, 2)
         local font = "SoulsTabSmall"
         draw.SimpleText("PLAYER", font, 20 * scale, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText("CHARACTER", font, w * 0.35, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText("CHARACTER", font, w * 0.33, h/2, goldCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         draw.SimpleText("LEVEL", font, w * 0.7, h/2, goldCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         draw.SimpleText("STATUS", font, w - 20 * scale, h/2, goldCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
     end
     local scoreScroll = vgui.Create("DScrollPanel", scoreContainer)
     scoreScroll:Dock(FILL)
+
+    -- Force a layout refresh on the container to ensure width is calculated
+    scoreContainer:InvalidateLayout(true)
+
     local players = player.GetAll()
     table.sort(players, function(a, b) return a:GetNWInt("GSoulsLevel", 1) > b:GetNWInt("GSoulsLevel", 1) end)
+    
     for _, ply in ipairs(players) do
         local row = scoreScroll:Add("DPanel")
         row:Dock(TOP)
         row:SetTall(55 * scale)
         row:DockMargin(0, 5 * scale, 0, 0)
+        
+        local isMe = ply == LocalPlayer()
         function row:Paint(w, h)
-            local isMe = ply == LocalPlayer()
             surface.SetDrawColor(isMe and 30 or 15, isMe and 25 or 15, isMe and 20 or 15, 255)
             surface.DrawRect(0, 0, w, h)
             if isMe then
@@ -508,42 +514,57 @@ function GSouls:CreateScoreboardView(parent)
                 surface.DrawRect(0, 0, 4, h)
             end
         end
+
         local name = vgui.Create("DLabel", row)
         name:SetText(ply:Nick())
         name:SetFont("SoulsTabStatLabel")
-        name:SetTextColor(ply == LocalPlayer() and goldCol or silverCol)
-        name:SetPos(20 * scale, 0)
-        name:SetTall(row:GetTall())
-        name:SetWide(scoreContainer:GetWide() * 0.3)
+        name:SetTextColor(isMe and goldCol or silverCol)
+        name:SetContentAlignment(4)
+        
         local class = vgui.Create("DLabel", row)
         local plyClass = ply:GetNWString("GSoulsClass", "None")
         local plyClassData = GSouls:GetClass(plyClass)
         class:SetText(plyClassData and plyClassData.Name or "Unknown")
         class:SetFont("SoulsTabSmall")
         class:SetTextColor(silverCol)
-        class:SetPos(scoreContainer:GetWide() * 0.35, 0)
-        class:SetTall(row:GetTall())
-        class:SetWide(scoreContainer:GetWide() * 0.3)
         class:SetContentAlignment(4)
+
         local lvl = vgui.Create("DLabel", row)
         lvl:SetText(tostring(ply:GetNWInt("GSoulsLevel", 1)))
         lvl:SetFont("SoulsTabStatVal")
         lvl:SetTextColor(goldCol)
-        lvl:SetWide(60 * scale)
-        lvl:SetPos(scoreContainer:GetWide() * 0.7 - 30 * scale, 0)
-        lvl:SetTall(row:GetTall())
         lvl:SetContentAlignment(5)
+
         local statusText = "ALIVE"
         local statusColor = Color(100, 255, 100)
-        if not ply:Alive() then statusText = "DEAD" statusColor = Color(255, 50, 50)
-        elseif ply:GetNWBool("GSoulsInCombat", false) then statusText = "IN COMBAT" statusColor = Color(255, 150, 50) end
+        if not ply:Alive() then 
+            statusText = "DEAD" 
+            statusColor = Color(255, 50, 50)
+        elseif ply:GetNWBool("GSoulsInCombat", false) then 
+            statusText = "IN COMBAT" 
+            statusColor = Color(255, 150, 50) 
+        end
+
         local status = vgui.Create("DLabel", row)
         status:SetText(statusText)
         status:SetFont("SoulsTabSmall")
         status:SetTextColor(statusColor)
-        status:Dock(RIGHT)
-        status:DockMargin(0, 0, 20 * scale, 0)
-        status:SizeToContents()
+        status:SetContentAlignment(6)
+
+        -- Use PerformLayout to handle the positioning once the row has a width
+        function row:PerformLayout(w, h)
+            name:SetPos(20 * scale, 0)
+            name:SetSize(w * 0.3, h)
+
+            class:SetPos(w * 0.33, 0)
+            class:SetSize(w * 0.3, h)
+
+            lvl:SetPos(w * 0.7 - (30 * scale), 0)
+            lvl:SetSize(60 * scale, h)
+
+            status:SetPos(w - (status:GetWide() + 20 * scale), 0)
+            status:SetSize(status:GetWide(), h)
+        end
     end
 end
 
