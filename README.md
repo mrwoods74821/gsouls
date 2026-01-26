@@ -40,14 +40,32 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 
 ### Controls
 
-- **M1**: Light Attack
+- **F**: Interact
+- **CTRL**: Lock On
+- **M1**: Attack
 - **M2**: Shield
 - **Shift + M2**: Parry
-- **R**: Use Estus Flask
-- **E**: Kick / Push Attack
-- **F**: Interact
-- **CTRL / SPACEBAR**: Dodge Roll & Jump
+- **E**: Kick
+- **SPACEBAR**: Dodge Roll & Jump
+- **R**: Quick Item
 - **ALT**: Alt Walk
+- **F4**: Guild Menu
+- **G**: Emotes Menu
+
+## The World of GSouls
+
+The world is divided into **three primary areas** of varying difficulty. Each area is a unique ecosystem filled with its own challenges:
+- **Dungeons**: Each area contains unique dungeons. To unlock a dungeon, you must acquire a **Dungeon Key**.
+- **Keys**: Dungeon Keys are acquired by defeating **Mini-Bosses** that roam the area.
+- **Bosses**: Each area features powerful Main Bosses. These **Main Bosses are rotated every week**, ensuring that the world and its challenges are constantly evolving.
+
+## Social Features
+
+### Guilds
+Players can create **Guilds** and invite others to join them. Guilds are a great way to connect with players more closely, share strategies, and tackle the world's greatest challenges together. Use the **Guild Menu (F4)** to manage your guild or browse invitations.
+
+### Trading
+Survival often depends on the resources you have at hand. Players can **trade** with each other for consumable items, rings, talismans, and even key items. This player-driven economy allows for the redistribution of wealth and rare artifacts found in the most dangerous corners of the world.
 
 ## Development Plan
 
