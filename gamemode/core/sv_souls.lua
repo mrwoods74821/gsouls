@@ -38,18 +38,28 @@ function GSouls:GrantXP(ply, amount, reason)
     if not IsValid(ply) or not ply:IsPlayer() then return end
     
     local currentXP = tonumber(ply:GetPData("GSoulsXP", 0))
-    local newXP = currentXP + amount
+    local newXP = math.max(0, currentXP + amount)
+    local diff = newXP - currentXP
     
     -- Save and Network
     ply:SetPData("GSoulsXP", newXP)
     ply:SetNWInt("GSoulsXP", newXP)
     
-    net.Start("gsouls_gain_xp")
-        net.WriteInt(amount, 32)
-        net.WriteInt(newXP, 32)
-    net.Send(ply)
+    if diff > 0 then
+        net.Start("gsouls_gain_xp")
+            net.WriteInt(diff, 32)
+            net.WriteInt(newXP, 32)
+        net.Send(ply)
+    elseif diff < 0 then
+        -- We might want a separate net message for loss or reuse gain with negative
+        -- For now, the UI might need to handle negative diff or just show the new total
+        net.Start("gsouls_gain_xp")
+            net.WriteInt(diff, 32)
+            net.WriteInt(newXP, 32)
+        net.Send(ply)
+    end
     
-    print("[GSouls] Player " .. ply:Nick() .. " gained " .. amount .. " XP (" .. (reason or "unknown") .. "). Total XP: " .. newXP)
+    print("[GSouls] Player " .. ply:Nick() .. " " .. (diff >= 0 and "gained " or "lost ") .. math.abs(diff) .. " XP (" .. (reason or "unknown") .. "). Total XP: " .. newXP)
 end
 
 function GM:OnNPCKilled(npc, attacker, inflictor)

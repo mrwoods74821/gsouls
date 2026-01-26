@@ -79,8 +79,11 @@ net.Receive("gsouls_loss_souls", function()
 end)
 
 hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
+    local curTime = CurTime()
+    local isCountingDown = math.abs(displayedSouls - totalSouls) > 0.1
+    
     -- Allow drawing while dead for the countdown effect
-    if not LocalPlayer():Alive() and not isAnimatingLoss then return end
+    if not LocalPlayer():Alive() and not isAnimatingLoss and not isCountingDown and not isAnimatingGain then return end
     if LocalPlayer():GetNWString("GSoulsClass", "") == "" then return end
     
     -- Update from CharacterData if it changed elsewhere
@@ -116,7 +119,7 @@ hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
 
     local elapsedSinceGain = curTime - lastGainTime
     local fadeTime = 1
-    local fadeOutDelay = 8
+    local fadeOutDelay = 1
     
     -- HUD Fade Logic (Max of gain fade and menu fade)
     local gainAlpha = 0
@@ -126,13 +129,24 @@ hook.Add("HUDPaint", "GSouls_SoulsCounter", function()
         gainAlpha = 255 * (1 - (elapsedSinceGain - fadeOutDelay) / fadeTime)
     end
     
-    local alpha = math.max(menuAlpha, gainAlpha)
+    -- Keep visible while counting or loss animation
+    local alpha = math.max(menuAlpha, gainAlpha, (isCountingDown or isAnimatingGain or isAnimatingLoss) and 255 or 0)
     
-    if alpha <= 0 and not isAnimatingLoss then 
+    -- Keep visible even if dead if loss is animating
+    if not LocalPlayer():Alive() and (isAnimatingLoss or isCountingDown) then
+        alpha = 255
+    end
+    
+    if alpha <= 0 then 
         soulsGain = 0
         displayedSouls = totalSouls
         isAnimatingGain = false
         return 
+    end
+
+    -- Update lastGainTime while counting to delay fade until finished
+    if isCountingDown or isAnimatingGain or isAnimatingLoss then
+        lastGainTime = curTime
     end
 
     local scrW, scrH = ScrW(), ScrH()

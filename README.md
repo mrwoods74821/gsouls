@@ -89,7 +89,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
     - Advanced Stats: Implementation of Poise, Item Discovery, and Attunement Slots.
 - [ ] Implement Status Effects System.
     - Bleed, Poison, Curse, Scarlet Rot, etc.
-- [ ] Implement Inventory System.
+- [x] Implement Inventory System.
     - Weapons: Dynamic swapping and equipping of different melee and ranged weapons.
     - Consumables: Healing items, firebombs, buffs.
     - Keys: Progression items for gated areas and Dungeon Raids.
@@ -97,6 +97,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [x] Set up the database/persistence for player progress.
 - [ ] Implement Guild System.
 - [ ] Implement Trading System.
+- [ ] Implement Gestures/Emotes system.
 
 ### Phase 3: Combat & NPCs
 - [x] Implement DrGBase integration for combat mechanics.
@@ -119,7 +120,5 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 - [ ] Implement Area Display system.
 
 ### Phase 6: Social & Polish
-- [ ] Implement Subtitles system for chat dialogue.
-- [ ] Implement Gestures/Emotes system.
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.

@@ -154,6 +154,8 @@ end
 net.Receive("gsouls_bonfire_menu", function()
     local open = net.ReadBool()
     if open then
+        -- Play select sound when opening the bonfire menu
+        LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
         GSouls:OpenBonfireMenu()
     else
         GSouls:CloseBonfireMenu()

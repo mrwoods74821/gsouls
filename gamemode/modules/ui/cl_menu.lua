@@ -1478,6 +1478,12 @@ hook.Add("PreRender", "GSouls_MenuOverride", function()
             return
         end
 
+        -- 2. Priority: If other custom UIs are open, just block the default menu and let them handle it
+        -- This prevents the Main Menu from opening while in a Bonfire, Level Up, or Tab Menu
+        if IsValid(GSouls.BonfirePanel) or IsValid(GSouls.LevelUpPanel) or IsValid(GSouls.TabMenu) then
+            return
+        end
+
         -- 3. Priority: If our main menu is already open, just block the default menu
         if IsValid(GSouls.MainPanel) then
             return

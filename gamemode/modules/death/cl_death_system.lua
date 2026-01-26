@@ -3,9 +3,8 @@
 surface.CreateFont("SoulsDeath", {
     font = "OptimusPrinceps",
     size = ScreenScale(52),
-    weight = 800,
+    weight = 400,
     antialias = true,
-    bold = true,
 })
 
 local deathMat = Material("gsouls/gsouls-death.png", "smooth")
@@ -17,6 +16,9 @@ local levelLostTime = 0
 
 local isBonfireLit = false
 local bonfireLitTime = 0
+
+local isRetrieval = false
+local retrievalTime = 0
 
 net.Receive("gsouls_player_died", function()
     isDead = true
@@ -32,6 +34,11 @@ end)
 net.Receive("gsouls_bonfire_lit", function()
     isBonfireLit = true
     bonfireLitTime = CurTime()
+end)
+
+net.Receive("gsouls_retrieve_souls", function()
+    isRetrieval = true
+    retrievalTime = CurTime()
 end)
 
 hook.Add("HUDPaint", "GSouls_DeathScreen", function()
@@ -160,6 +167,46 @@ hook.Add("HUDPaint", "GSouls_DeathScreen", function()
                 
                 local textColor = Color(230, 180, 60, alpha)
                 draw.SimpleText("BONFIRE LIT", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            cam.PopModelMatrix()
+        end
+    end
+
+    -- 4. Handle RETRIEVAL Screen
+    if isRetrieval then
+        local elapsed = curTime - retrievalTime
+        local fadeTime = 1.0
+        local displayTime = 5.0
+        
+        if elapsed >= displayTime then
+            isRetrieval = false
+            return
+        end
+
+        local alpha = 0
+        if elapsed < fadeTime then
+            alpha = (elapsed / fadeTime) * 255
+        elseif elapsed < 4.0 then
+            alpha = 255
+        else
+            alpha = 255 * (1 - (elapsed - 4.0) / 1.0)
+        end
+
+        if alpha > 0 then
+            local zoom = 1.0 + (elapsed / displayTime) * 0.1
+            local mat = Matrix()
+            mat:Translate(Vector(centerX, centerY, 0))
+            mat:Scale(Vector(zoom, zoom, 1))
+            mat:Translate(Vector(-centerX, -centerY, 0))
+
+            cam.PushModelMatrix(mat)
+                surface.SetMaterial(deathMat)
+                surface.SetDrawColor(255, 255, 255, alpha)
+                local imgH = h * 0.25
+                surface.DrawTexturedRect(0, centerY - imgH / 2, w, imgH)
+                
+                -- Light Blue/Teal color from reference image
+                local textColor = Color(103, 158, 172, alpha)
+                draw.SimpleText("RETRIEVAL", "SoulsDeath", centerX, centerY + (h * 0.01), textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             cam.PopModelMatrix()
         end
     end

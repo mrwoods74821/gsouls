@@ -36,7 +36,7 @@ surface.CreateFont("SoulsTabSmall", {
     antialias = true,
 })
 
-local tabMenu = nil
+GSouls.TabMenu = nil
 local currentTab = "inventory"
 local _nextToggle = 0
 
@@ -49,22 +49,22 @@ local hoverCol = Color(235, 120, 30)
 local lineCol = Color(60, 60, 60, 255)
 
 local function CreateTabMenu()
-    if IsValid(tabMenu) then tabMenu:Remove() end
+    if IsValid(GSouls.TabMenu) then GSouls.TabMenu:Remove() end
 
     local scrW, scrH = ScrW(), ScrH()
     local scale = scrH / 1080
     
-    tabMenu = vgui.Create("DFrame")
-    tabMenu:SetSize(scrW * 0.85, scrH * 0.85)
-    tabMenu:Center()
-    tabMenu:SetTitle("")
-    tabMenu:ShowCloseButton(false)
-    tabMenu:SetDraggable(false)
-    tabMenu:MakePopup()
+    GSouls.TabMenu = vgui.Create("DFrame")
+    GSouls.TabMenu:SetSize(scrW * 0.85, scrH * 0.85)
+    GSouls.TabMenu:Center()
+    GSouls.TabMenu:SetTitle("")
+    GSouls.TabMenu:ShowCloseButton(false)
+    GSouls.TabMenu:SetDraggable(false)
+    GSouls.TabMenu:MakePopup()
     
-    tabMenu._NextTabPress = CurTime() + 0.5
+    GSouls.TabMenu._NextTabPress = CurTime() + 0.5
     
-    function tabMenu:Paint(w, h)
+    function GSouls.TabMenu:Paint(w, h)
         surface.SetDrawColor(5, 5, 5, 250)
         surface.DrawRect(0, 0, w, h)
         surface.SetDrawColor(20, 20, 20, 255)
@@ -94,15 +94,15 @@ local function CreateTabMenu()
         draw.SimpleText(title, "SoulsTabTitle", 40 * scale, 30 * scale, silverCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
-    local mainContent = vgui.Create("DPanel", tabMenu)
+    local mainContent = vgui.Create("DPanel", GSouls.TabMenu)
     mainContent:SetPos(0, 62 * scale)
-    mainContent:SetSize(tabMenu:GetWide(), tabMenu:GetTall() - 112 * scale)
+    mainContent:SetSize(GSouls.TabMenu:GetWide(), GSouls.TabMenu:GetTall() - 112 * scale)
     mainContent:SetPaintBackground(false)
-    tabMenu.Content = mainContent
+    GSouls.TabMenu.Content = mainContent
 
-    local footer = vgui.Create("DPanel", tabMenu)
-    footer:SetPos(0, tabMenu:GetTall() - 50 * scale)
-    footer:SetSize(tabMenu:GetWide(), 50 * scale)
+    local footer = vgui.Create("DPanel", GSouls.TabMenu)
+    footer:SetPos(0, GSouls.TabMenu:GetTall() - 50 * scale)
+    footer:SetSize(GSouls.TabMenu:GetWide(), 50 * scale)
     footer:SetPaintBackground(false)
 
     local function CreateTabButton(text, tabId)
@@ -131,7 +131,7 @@ local function CreateTabMenu()
             if currentTab == tabId then return end
             currentTab = tabId
             LocalPlayer():EmitSound("gsouls/gsouls-select.mp3", 0, 100, 1)
-            tabMenu:SwitchTab(tabId)
+            GSouls.TabMenu:SwitchTab(tabId)
         end
         return btn
     end
@@ -148,13 +148,13 @@ local function CreateTabMenu()
     hint:DockMargin(0, 0, 40 * scale, 0)
     hint:SizeToContents()
 
-    function tabMenu:SwitchTab(tabId)
+    function GSouls.TabMenu:SwitchTab(tabId)
         self.Content:Clear()
         if tabId == "inventory" then GSouls:CreateInventoryView(self.Content)
         elseif tabId == "status" then GSouls:CreateStatusView(self.Content)
         elseif tabId == "scoreboard" then GSouls:CreateScoreboardView(self.Content) end
     end
-    tabMenu:SwitchTab(currentTab)
+    GSouls.TabMenu:SwitchTab(currentTab)
 end
 
 function GSouls:CreateInventoryView(parent)
@@ -571,8 +571,8 @@ end
 local function ToggleTabMenu()
     if CurTime() < _nextToggle then return end
     _nextToggle = CurTime() + 0.5
-    if IsValid(tabMenu) and tabMenu:IsVisible() then
-        tabMenu:Remove()
+    if IsValid(GSouls.TabMenu) and GSouls.TabMenu:IsVisible() then
+        GSouls.TabMenu:Remove()
         LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
     else
         CreateTabMenu()
@@ -584,10 +584,10 @@ hook.Add("ScoreboardShow", "GSouls_TabMenu_Open", function() ToggleTabMenu() ret
 hook.Add("ScoreboardHide", "GSouls_TabMenu_Close", function() return true end)
 hook.Add("OnPlayerChat", "GSouls_TabMenu_ChatFix", function() end)
 hook.Add("Think", "GSouls_TabMenu_InputFix", function()
-    if IsValid(tabMenu) and tabMenu:IsVisible() then
+    if IsValid(GSouls.TabMenu) and GSouls.TabMenu:IsVisible() then
         if input.IsKeyDown(KEY_TAB) then
-            if CurTime() > (tabMenu._NextTabPress or 0) then
-                tabMenu:Remove()
+            if CurTime() > (GSouls.TabMenu._NextTabPress or 0) then
+                GSouls.TabMenu:Remove()
                 LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
                 _nextToggle = CurTime() + 0.5
             end

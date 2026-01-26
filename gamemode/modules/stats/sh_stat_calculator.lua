@@ -114,7 +114,7 @@ GSouls.XPRewards = {
     Boss = { min = 10000, max = 25000 },
     Player = 500, -- Base reward + victim level multiplier
     Bonfire = 50,
-    RetrieveSouls = 500
+    RetrieveSouls = 50
 }
 
 -- Helper to get stats directly from a player

@@ -15,6 +15,9 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
     if deathsInRow >= 5 then
         GSouls:HandleLevelLoss(ply)
     end
+
+    -- Loss 100 XP on death
+    GSouls:GrantXP(ply, -100, "Death")
     
     -- Standard Souls logic: previous lost souls disappear on ANY death, even if carrying 0 souls
     if IsValid(ply.GSoulsLostEntity) then

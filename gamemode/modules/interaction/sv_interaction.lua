@@ -41,6 +41,10 @@ net.Receive("gsouls_interact", function(len, ply)
             net.WriteInt(amount, 32)
             net.WriteInt(newTotal, 32)
         net.Send(ply)
+
+        -- Trigger "RETRIEVAL" UI
+        net.Start("gsouls_retrieve_souls")
+        net.Send(ply)
         
         -- Grant XP for retrieving souls
         GSouls:GrantXP(ply, GSouls.XPRewards.RetrieveSouls, "Retrieving lost souls")

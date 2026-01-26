@@ -55,5 +55,6 @@ LoadFile("modules/ui/cl_bonfire.lua", "client")
 LoadFile("modules/ui/cl_levelup.lua", "client")
 LoadFile("modules/ui/cl_chatbox.lua", "client")
 LoadFile("modules/ui/cl_tabmenu.lua", "client")
+LoadFile("modules/ui/cl_prompts.lua", "client")
 
 print("[GSouls] Loader Completed")
