@@ -42,6 +42,7 @@ The goal is to bring the challenging and rewarding experience of Dark Souls to t
 
 - **F**: Interact
 - **CTRL**: Lock On
+- **M3**: Switch Target
 - **M1**: Attack
 - **M2**: Shield
 - **Shift + M2**: Parry

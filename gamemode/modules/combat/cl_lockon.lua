@@ -233,13 +233,8 @@ hook.Add("PostDrawTranslucentRenderables", "GSouls_LockOn_Render", function()
     local target = GSouls.LockOnTarget
     if not IsValid(target) then return end
 
-    -- Check if target is still valid/in range
     local ply = LocalPlayer()
-    if not IsValid(ply) or target:Health() <= 0 or ply:GetPos():Distance(target:GetPos()) > LOCKON_MAX_DISTANCE + 100 then
-        GSouls.LockOnTarget = nil
-        SyncLockOnToServer(nil)
-        return
-    end
+    if not IsValid(ply) then return end
 
     -- Draw the glowing red circle
     local pos = target:WorldSpaceCenter()
@@ -264,14 +259,51 @@ hook.Add("PostDrawTranslucentRenderables", "GSouls_LockOn_Render", function()
     cam.IgnoreZ(false)
 end)
 
--- Auto-unlock if possessing NPC dies or we stop possessing
-hook.Add("Think", "GSouls_LockOn_Cleanup", function()
+-- Auto-unlock or auto-retarget
+hook.Add("Think", "GSouls_LockOn_Logic", function()
     local ply = LocalPlayer()
     if not IsValid(ply) then return end
     
     local possessing = ply:GetNW2Entity("DrGBasePossessing")
-    if not IsValid(possessing) and IsValid(GSouls.LockOnTarget) then
-        GSouls.LockOnTarget = nil
-        SyncLockOnToServer(nil)
+    
+    -- Case 1: Stop possessing -> clear lockon
+    if not IsValid(possessing) then
+        if IsValid(GSouls.LockOnTarget) then
+            GSouls.LockOnTarget = nil
+            SyncLockOnToServer(nil)
+        end
+        return
+    end
+
+    -- Case 2: Check target validity
+    local target = GSouls.LockOnTarget
+    if IsValid(target) then
+        local isDead = target:Health() <= 0
+        if not isDead and target.IsDrGNextbot and (target:IsDead() or target:GetNWBool("DrGBaseDead")) then
+            isDead = true
+        end
+
+        local dist = ply:GetPos():Distance(target:GetPos())
+        local isTooFar = dist > LOCKON_MAX_DISTANCE + 100
+        
+        if isDead or isTooFar then
+            -- Attempt automatic re-lock if they died (not if they just went out of range)
+            if isDead then
+                local nextTarget = FindBestTarget()
+                -- Ensure we don't pick the same dead target
+                if IsValid(nextTarget) and nextTarget != target then
+                    GSouls.LockOnTarget = nextTarget
+                    SyncLockOnToServer(nextTarget)
+                    ply:EmitSound("gsouls/gsouls-rollover.mp3", 50, 130, 0.3)
+                else
+                    GSouls.LockOnTarget = nil
+                    SyncLockOnToServer(nil)
+                end
+            else
+                -- Too far, just unlock
+                GSouls.LockOnTarget = nil
+                SyncLockOnToServer(nil)
+            end
+        end
     end
 end)

@@ -819,7 +819,7 @@ function GSouls:OpenHelp()
         end
 
         local guide = {
-            { "CONTROLS", "Mastering your character's movement is vital for survival:\n• F: Interact\n• CTRL: Lock On\n• M1: Attack\n• M2: Shield\n• Shift + M2: Parry\n• E: Kick\n• SPACEBAR: Dodge Roll & Jump\n• R: Quick Item\n• ALT: Alt Walk\n• F4: Guild Menu\n• G: Emotes Menu" },
+            { "CONTROLS", "Mastering your character's movement is vital for survival:\n• F: Interact\n• CTRL: Lock On\n• M3: Switch Target\n• M1: Attack\n• M2: Shield\n• Shift + M2: Parry\n• E: Kick\n• SPACEBAR: Dodge Roll & Jump\n• R: Quick Item\n• ALT: Alt Walk\n• F4: Guild Menu\n• G: Emotes Menu" },
             { "THE WORLD OF GSOULS", "The world is divided into three primary areas of varying difficulty. Each area contains various mini-bosses, main bosses, and unique dungeons. Main bosses are rotated every week. To unlock a dungeon, you must acquire a Dungeon Key, which can be acquired by defeating mini-bosses in the area." },
             { "GUILDS", "Players can create Guilds and invite others to join them. Guilds are a great way to connect with players more closely and coordinate strategies. Access the Guild Menu using F4." },
             { "TRADING", "Players can trade with each other for consumable items, rings, talismans, and even key items. This is a vital part of the economy and survival." },
