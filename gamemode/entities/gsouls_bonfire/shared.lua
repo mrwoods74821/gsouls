@@ -73,12 +73,19 @@ if SERVER then
         local classData = GSouls:GetClass(classID)
         local maxEstus = (classData and classData.StartingFlasks) or 2
         
-        ply:SetNWInt("GSoulsEstus", maxEstus)
-        ply:SetPData("GSoulsEstus", maxEstus)
+        -- Check for upgraded max flasks (if implemented)
+        local totalMax = tonumber(ply:GetPData("GSoulsMaxEstus", maxEstus))
+        
+        ply:SetNWInt("GSoulsEstus", totalMax)
+        ply:SetPData("GSoulsEstus", totalMax)
 
         -- Handle NPC restoration if possessing
         if IsValid(ply.GSoulsNPC) then
             ply.GSoulsNPC:SetHealth(ply.GSoulsNPC:GetMaxHealth())
+            -- Sync Estus count to NPC
+            if isfunction(ply.GSoulsNPC.SetNumEST) then
+                ply.GSoulsNPC:SetNumEST(totalMax)
+            end
         end
 
         -- Trigger Resting State on Player

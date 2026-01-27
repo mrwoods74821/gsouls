@@ -143,6 +143,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 ### Phase 6: Social & Polish
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.
+- [ ] Balance performance.
 
 ### Phase 7: End-Game & Narrative
 - [ ] **Lord of the Last Horizon** System:
@@ -156,8 +157,11 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 
 ## Known Issues / To-Fix / Tweaks
 - [ ] Dark Souls base Hud health and stamina bars are not synced to what the actual stats of the characters are. This needs to be fixed.
-- [ ] Fix NEW GAME spawning not making the spawn sound.
+- [ ] Reduce starting health and stamina of characters. (Below 200)
+- [x] Fix NEW GAME spawning not making the spawn sound.
 - [ ] Fix guild system invite UI, testing needed.
-- [ ] Make inventory UI fade in and fade out.
-- [ ] Make flasks replenish when resting at a Bonfire.
-- [ ] Make it so you cannot light or rest at a Bonfire when in combat for a duration.
+- [x] Make inventory UI fade in and fade out.
+- [x] Make flasks replenish when resting at a Bonfire.
+- [x] Make it so you cannot light or rest at a Bonfire when in combat for a duration.
+- [ ] Improve Inventory UI dramatically.
+- [x] Make NPC bodies disappear into dust like players after they die.

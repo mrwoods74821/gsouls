@@ -164,6 +164,9 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
                     
                     ParticleEffectAttach("ds3_cinder_bless_cast", PATTACH_POINT_FOLLOW, s, attach)
                     
+                    -- Play spawn sound from the NPC
+                    s:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 80, 100, 1)
+                    
                     s:PlaySequenceAndWait("spawn")
                     s:StopParticles()
                 end)

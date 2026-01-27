@@ -62,6 +62,10 @@ local function CreateTabMenu()
     GSouls.TabMenu:SetDraggable(false)
     GSouls.TabMenu:MakePopup()
     
+    -- Fade In
+    GSouls.TabMenu:SetAlpha(0)
+    GSouls.TabMenu:AlphaTo(255, 0.2, 0)
+    
     GSouls.TabMenu._NextTabPress = CurTime() + 0.5
     
     function GSouls.TabMenu:Paint(w, h)
@@ -572,7 +576,10 @@ local function ToggleTabMenu()
     if CurTime() < _nextToggle then return end
     _nextToggle = CurTime() + 0.5
     if IsValid(GSouls.TabMenu) and GSouls.TabMenu:IsVisible() then
-        GSouls.TabMenu:Remove()
+        local menu = GSouls.TabMenu
+        menu:AlphaTo(0, 0.15, 0, function()
+            if IsValid(menu) then menu:Remove() end
+        end)
         LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
     else
         CreateTabMenu()
@@ -587,7 +594,10 @@ hook.Add("Think", "GSouls_TabMenu_InputFix", function()
     if IsValid(GSouls.TabMenu) and GSouls.TabMenu:IsVisible() then
         if input.IsKeyDown(KEY_TAB) then
             if CurTime() > (GSouls.TabMenu._NextTabPress or 0) then
-                GSouls.TabMenu:Remove()
+                local menu = GSouls.TabMenu
+                menu:AlphaTo(0, 0.15, 0, function()
+                    if IsValid(menu) then menu:Remove() end
+                end)
                 LocalPlayer():EmitSound("gsouls/gsouls-return.mp3", 0, 100, 1)
                 _nextToggle = CurTime() + 0.5
             end

@@ -63,6 +63,64 @@ function GSouls:GrantXP(ply, amount, reason)
 end
 
 function GM:OnNPCKilled(npc, attacker, inflictor)
+    -- Handle NPC Death Effects (Dissolve into dust/ashes)
+    if IsValid(npc) and npc.IsDrGNextbot then
+        -- Only apply to non-player NPCs (players have their own logic in their class files)
+        local entType = GSouls:GetEntityType(npc)
+        if entType != GSOULS_TYPE_PLAYER then
+            -- Trigger the dissolve effect
+            -- We use the same particle as the player base: "ds3_boss_dissolve"
+            -- Since we can't easily modify the NPC's internal OnDeath from here without risk,
+            -- we trigger it immediately upon being killed.
+            
+            -- Stop any existing particles
+            if isfunction(npc.StopParticles) then npc:StopParticles() end
+            
+            -- Create the dissolve effect multiple times for density
+            for i = 1, 3 do
+                local delay = (i - 1) * 0.5
+                timer.Simple(delay, function()
+                    if IsValid(npc) then
+                        ParticleEffectAttach("ds3_boss_dissolve", PATTACH_POINT_FOLLOW, npc, 1)
+                    end
+                end)
+            end
+
+            -- Performance: Fade out and remove the NPC
+            -- We match the player's 3-second cleanup
+            npc:SetRenderMode(RENDERMODE_TRANSCOLOR)
+            local startColor = npc:GetColor()
+            local steps = 20
+            for i = 1, steps do
+                timer.Simple(1 + (i * 0.1), function()
+                    if IsValid(npc) then
+                        local alpha = math.max(255 - (i * (255 / steps)), 0)
+                        npc:SetColor(Color(startColor.r, startColor.g, startColor.b, alpha))
+                    end
+                end)
+            end
+
+            -- Final removal
+            SafeRemoveEntityDelayed(npc, 3.5)
+        else
+            -- For player-owned NPCs, ensure they also dissolve if they don't already
+            -- (Some player base classes might have it commented out or missing)
+            -- We check if the player is valid and the NPC is their GSoulsNPC
+            local owner = npc.GSoulsOwner
+            if IsValid(owner) and owner:IsPlayer() and owner.GSoulsNPC == npc then
+                -- Trigger the same dissolve density for players
+                for i = 1, 2 do
+                    local delay = 0.5 + (i * 0.5)
+                    timer.Simple(delay, function()
+                        if IsValid(npc) then
+                            ParticleEffectAttach("ds3_boss_dissolve", PATTACH_POINT_FOLLOW, npc, 1)
+                        end
+                    end)
+                end
+            end
+        end
+    end
+
     if IsValid(attacker) then
         local ply = nil
         if attacker:IsPlayer() then

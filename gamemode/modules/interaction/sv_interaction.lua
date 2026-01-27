@@ -78,6 +78,40 @@ net.Receive("gsouls_interact", function(len, ply)
     end
 
     if IsValid(bonfire) then
+        -- 1. Check for active combat flag (includes 10s post-combat lockout)
+        if ply:GetNWBool("GSoulsInCombat", false) then
+            ply:ChatPrint("Cannot rest while in combat!")
+            ply:EmitSound("gsouls/gsouls-rollover.mp3", 60, 80, 0.5)
+            return
+        end
+
+        -- 2. Immediate check for any hostile NPC targeting the player
+        -- This provides instant feedback even if the Think hook hasn't run yet
+        local targetEnt = IsValid(ply.GSoulsNPC) and ply.GSoulsNPC or ply
+        local hostileFound = false
+        for _, npc in ipairs(ents.GetAll()) do
+            if IsValid(npc) and (npc:IsNPC() or npc:IsNextBot()) and isfunction(npc.GetEnemy) and npc:GetEnemy() == targetEnt then
+                local isHostile = true
+                if npc.IsDrGNextbot and isfunction(npc.GetRelationship) then
+                    isHostile = (npc:GetRelationship(targetEnt) == D_HT)
+                elseif isfunction(npc.Disposition) then
+                    isHostile = (npc:Disposition(targetEnt) == D_HT)
+                end
+                
+                if isHostile then
+                    hostileFound = true
+                    GSouls:SetPlayerInCombat(ply) -- Trigger the 10s lockout
+                    break
+                end
+            end
+        end
+
+        if hostileFound then
+            ply:ChatPrint("Cannot rest while being targeted by enemies!")
+            ply:EmitSound("gsouls/gsouls-rollover.mp3", 60, 80, 0.5)
+            return
+        end
+
         if not bonfire:GetIsLit() then
             bonfire:Light(ply)
         else
@@ -101,7 +135,7 @@ function PLAYER:GSouls_StartResting(bonfire)
     -- Freeze the player entity
     self:Lock()
     
-    -- Sync orientation immediately
+    -- Sync orientation immediately and set NoTarget
     if IsValid(self.GSoulsNPC) then
         self.GSoulsNPC:SetAbsVelocity(Vector(0,0,0))
         if self.GSoulsNPC.loco then self.GSoulsNPC.loco:SetDesiredSpeed(0) end
@@ -110,6 +144,9 @@ function PLAYER:GSouls_StartResting(bonfire)
         dir.p = 0
         self.GSoulsNPC:SetAngles(dir)
         self:SetEyeAngles(dir)
+
+        -- Make the NPC invisible to AI
+        self.GSoulsNPC:SetNoTarget(true)
     end
 
     net.Start("gsouls_bonfire_menu")
@@ -142,6 +179,11 @@ function PLAYER:GSouls_StopResting()
     
     self:UnLock()
     timer.Remove("GSouls_Resting_" .. self:SteamID64())
+
+    -- Restore visibility to AI
+    if IsValid(self.GSoulsNPC) then
+        self.GSoulsNPC:SetNoTarget(false)
+    end
 
     net.Start("gsouls_bonfire_menu")
         net.WriteBool(false)

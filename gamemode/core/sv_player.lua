@@ -46,8 +46,10 @@ function GM:PlayerSpawn(ply)
         end)
     end
 
-    -- Play respawn sound audible to all
-    ply:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 75, 100, 1)
+    -- Play respawn sound audible to all (only if not spawning via NPC possession which has its own sound)
+    if not classData or not classData.NPCClass then
+        ply:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 75, 100, 1)
+    end
     
     -- Ensure we are visible and solid when actually spawning
     ply:SetNoDraw(false)
@@ -90,6 +92,57 @@ function GM:PlayerSpawn(ply)
     end
 end
 
+-- Combat Status Tracking
+function GSouls:SetPlayerInCombat(ply)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    
+    ply:SetNWBool("GSoulsInCombat", true)
+    
+    local timerID = "GSoulsCombat_" .. ply:SteamID64()
+    -- Reset timer if already exists
+    timer.Create(timerID, 10, 1, function()
+        if IsValid(ply) then
+            ply:SetNWBool("GSoulsInCombat", false)
+        end
+    end)
+end
+
+-- Hook to detect when NPCs target players
+local nextTargetCheck = 0
+hook.Add("Think", "GSouls_CombatTargetCheck", function()
+    if CurTime() < nextTargetCheck then return end
+    nextTargetCheck = CurTime() + 0.5 -- Check every 0.5 seconds for responsiveness
+    
+    local players = player.GetAll()
+    local allEnts = ents.GetAll()
+    
+    for _, ply in ipairs(players) do
+        if not ply:Alive() or ply:GetNWBool("GSoulsInMenu", false) then continue end
+        
+        local targetEnt = ply
+        if IsValid(ply.GSoulsNPC) then targetEnt = ply.GSoulsNPC end
+        
+        for _, npc in ipairs(allEnts) do
+            if IsValid(npc) and (npc:IsNPC() or npc:IsNextBot()) and isfunction(npc.GetEnemy) and npc:GetEnemy() == targetEnt then
+                -- Check if NPC is hostile
+                local isHostile = true
+                
+                -- DrGBase specific check
+                if npc.IsDrGNextbot and isfunction(npc.GetRelationship) then
+                    isHostile = (npc:GetRelationship(targetEnt) == D_HT)
+                elseif isfunction(npc.Disposition) then
+                    isHostile = (npc:Disposition(targetEnt) == D_HT)
+                end
+                
+                if isHostile then
+                    GSouls:SetPlayerInCombat(ply)
+                    break
+                end
+            end
+        end
+    end
+end)
+
 function GM:EntityTakeDamage(target, dmginfo)
 
     -- Prevent damage to player while they are spawning/possessing
@@ -98,36 +151,39 @@ function GM:EntityTakeDamage(target, dmginfo)
         return true
     end
 
+    -- Prevent damage while resting at a bonfire
+    local victim = target
+    local victimPly = nil
+    if victim:IsPlayer() then 
+        victimPly = victim 
+    elseif victim.GSoulsOwner and IsValid(victim.GSoulsOwner) then 
+        victimPly = victim.GSoulsOwner 
+    end
+
+    if IsValid(victimPly) and victimPly:GetNWBool("GSoulsResting", false) then
+        dmginfo:SetDamage(0)
+        return true
+    end
+
     -- Combat Status Tracking
     local attacker = dmginfo:GetAttacker()
     local victim = target
     
-    local function SetInCombat(ply)
-        if not IsValid(ply) or not ply:IsPlayer() then return end
-        ply:SetNWBool("GSoulsInCombat", true)
-        local timerID = "GSoulsCombat_" .. ply:SteamID64()
-        timer.Create(timerID, 10, 1, function()
-            if IsValid(ply) then
-                ply:SetNWBool("GSoulsInCombat", false)
-            end
-        end)
-    end
-
     -- If player is attacker
     if IsValid(attacker) then
         if attacker:IsPlayer() then
-            SetInCombat(attacker)
+            GSouls:SetPlayerInCombat(attacker)
         elseif attacker.GSoulsOwner and IsValid(attacker.GSoulsOwner) then
-            SetInCombat(attacker.GSoulsOwner)
+            GSouls:SetPlayerInCombat(attacker.GSoulsOwner)
         end
     end
 
     -- If player is victim
     if IsValid(victim) then
         if victim:IsPlayer() then
-            SetInCombat(victim)
+            GSouls:SetPlayerInCombat(victim)
         elseif victim.GSoulsOwner and IsValid(victim.GSoulsOwner) then
-            SetInCombat(victim.GSoulsOwner)
+            GSouls:SetPlayerInCombat(victim.GSoulsOwner)
         end
     end
 end
