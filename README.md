@@ -154,7 +154,10 @@ Survival often depends on the resources you have at hand. Players can **trade** 
     - **World Reset**: Once a winner is declared, the gamemode world and story progression reset the following day. 
     - **Note**: Player attributes, stats, and levels are **preserved** and will not be reset.
 
-## Known Issues / To-Fix
+## Known Issues / To-Fix / Tweaks
 - [ ] Dark Souls base Hud health and stamina bars are not synced to what the actual stats of the characters are. This needs to be fixed.
 - [ ] Fix NEW GAME spawning not making the spawn sound.
 - [ ] Fix guild system invite UI, testing needed.
+- [ ] Make inventory UI fade in and fade out.
+- [ ] Make flasks replenish when resting at a Bonfire.
+- [ ] Make it so you cannot light or rest at a Bonfire when in combat for a duration.
