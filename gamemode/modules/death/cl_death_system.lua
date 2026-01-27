@@ -1,7 +1,7 @@
 -- Death system client-side logic
 
 surface.CreateFont("SoulsDeath", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(52),
     weight = 400,
     antialias = true,

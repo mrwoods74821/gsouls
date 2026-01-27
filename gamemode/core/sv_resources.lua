@@ -14,8 +14,10 @@ resource.AddFile("sound/gsouls/gsouls-return.mp3")
 resource.AddFile("sound/ginkleheim/eldenring/main/spawn.wav.mp3")
 resource.AddFile("sound/ginkleheim/eldenring/main/levelup.wav.mp3")
 resource.AddFile("sound/ginkleheim/eldenring/main/levellost.wav.mp3")
-resource.AddFile("resource/fonts/OptimusPrinceps.ttf")
-resource.AddFile("resource/fonts/OptimusPrincepsSemiBold.ttf")
+resource.AddFile("resource/fonts/AGaramondPro-Regular.otf")
+resource.AddFile("resource/fonts/AGaramondPro-Bold.otf")
+resource.AddFile("resource/fonts/AGaramondPro-Italic.otf")
+resource.AddFile("resource/fonts/AGaramondPro-BoldItalic.otf")
 
 -- Bonfire Assets
 resource.AddFile("models/dwdarksouls/bonfireblend.mdl")

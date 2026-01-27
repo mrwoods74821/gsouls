@@ -2,14 +2,14 @@
 GSouls = GSouls or {}
 
 surface.CreateFont("SoulsPrompt", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(16),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsPromptKey", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(13),
     weight = 800,
     antialias = true,

@@ -2,35 +2,35 @@ GSouls = GSouls or {}
 
 -- Custom fonts for Tab Menu
 surface.CreateFont("SoulsTabTitle", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(20),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsTabHeader", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(14),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsTabStatLabel", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(10),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsTabStatVal", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(10),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsTabSmall", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(7),
     weight = 400,
     antialias = true,

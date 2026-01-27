@@ -83,14 +83,14 @@ local function CreateSoulsButton(parent, text, callback, smallFont)
 end
 
 surface.CreateFont("SoulsGuildName", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(14),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsGuildSmall", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(10),
     weight = 500,
     antialias = true,
@@ -193,7 +193,7 @@ function GSouls:DrawGuildCreation(parent)
     nameLabel:SizeToContents()
 
     local nameEntry = vgui.Create("DTextEntry", left)
-    nameEntry:SetPos(30 * scale, 85 * scale)
+    nameEntry:SetPos(30 * scale, 95 * scale) -- Increased from 85 to 95 for more spacing
     nameEntry:SetSize(left:GetWide() - 60 * scale, 35 * scale)
     nameEntry:SetFont("SoulsStats")
     nameEntry:SetMaximumCharCount(17) -- Limit guild name length
@@ -208,13 +208,13 @@ function GSouls:DrawGuildCreation(parent)
     local iconLabel = vgui.Create("DLabel", left)
     iconLabel:SetText("SELECT ICON")
     iconLabel:SetFont("SoulsStats")
-    iconLabel:SetPos(30 * scale, 150 * scale)
+    iconLabel:SetPos(30 * scale, 160 * scale) -- Shifted down from 150 to keep spacing consistent
     iconLabel:SetTextColor(Color(150, 150, 150))
     iconLabel:SizeToContents()
 
     local selectedIcon = guildIcons[1]
     local iconContainer = vgui.Create("DIconLayout", left)
-    iconContainer:SetPos(30 * scale, 185 * scale)
+    iconContainer:SetPos(30 * scale, 195 * scale) -- Shifted down from 185
     iconContainer:SetSize(left:GetWide() - 60 * scale, 100 * scale)
     iconContainer:SetSpaceX(15 * scale)
     iconContainer:SetSpaceY(15 * scale)
@@ -254,12 +254,12 @@ function GSouls:DrawGuildCreation(parent)
     local minLevelLabel = vgui.Create("DLabel", left)
     minLevelLabel:SetText("MINIMUM LEVEL REQUIREMENT")
     minLevelLabel:SetFont("SoulsStats")
-    minLevelLabel:SetPos(30 * scale, 310 * scale)
+    minLevelLabel:SetPos(30 * scale, 330 * scale) -- Moved down from 310
     minLevelLabel:SetTextColor(Color(150, 150, 150))
     minLevelLabel:SizeToContents()
 
     local minLevelSlider = vgui.Create("DNumSlider", left)
-    minLevelSlider:SetPos(30 * scale, 335 * scale)
+    minLevelSlider:SetPos(30 * scale, 355 * scale) -- Moved down from 335
     minLevelSlider:SetSize(left:GetWide() - 60 * scale, 40 * scale)
     minLevelSlider:SetText("")
     minLevelSlider:SetMin(1)
@@ -282,7 +282,7 @@ function GSouls:DrawGuildCreation(parent)
     local minLevelVal = vgui.Create("DLabel", left)
     minLevelVal:SetFont("SoulsStats")
     minLevelVal:SetTextColor(Color(230, 180, 60))
-    minLevelVal:SetPos(left:GetWide() - 60 * scale, 310 * scale)
+    minLevelVal:SetPos(left:GetWide() - 60 * scale, 330 * scale) -- Moved down from 310
     minLevelVal:SetText("1")
     function minLevelVal:Think()
         self:SetText(math.floor(minLevelSlider:GetValue()))
@@ -293,12 +293,12 @@ function GSouls:DrawGuildCreation(parent)
     local maxLevelLabel = vgui.Create("DLabel", left)
     maxLevelLabel:SetText("MAXIMUM LEVEL REQUIREMENT")
     maxLevelLabel:SetFont("SoulsStats")
-    maxLevelLabel:SetPos(30 * scale, 385 * scale)
+    maxLevelLabel:SetPos(30 * scale, 405 * scale) -- Moved down from 385
     maxLevelLabel:SetTextColor(Color(150, 150, 150))
     maxLevelLabel:SizeToContents()
 
     local maxLevelSlider = vgui.Create("DNumSlider", left)
-    maxLevelSlider:SetPos(30 * scale, 410 * scale)
+    maxLevelSlider:SetPos(30 * scale, 430 * scale) -- Moved down from 410
     maxLevelSlider:SetSize(left:GetWide() - 60 * scale, 40 * scale)
     maxLevelSlider:SetText("")
     maxLevelSlider:SetMin(1)
@@ -321,7 +321,7 @@ function GSouls:DrawGuildCreation(parent)
     local maxLevelVal = vgui.Create("DLabel", left)
     maxLevelVal:SetFont("SoulsStats")
     maxLevelVal:SetTextColor(Color(230, 180, 60))
-    maxLevelVal:SetPos(left:GetWide() - 60 * scale, 385 * scale)
+    maxLevelVal:SetPos(left:GetWide() - 60 * scale, 405 * scale) -- Moved down from 385
     maxLevelVal:SetText(tostring(math.min(100, pLevel)))
     function maxLevelVal:Think()
         self:SetText(math.floor(maxLevelSlider:GetValue()))
@@ -416,33 +416,121 @@ function GSouls:DrawGuildDashboard(parent)
     end
 
     local annLabel = vgui.Create("DLabel", left)
-    annLabel:SetText("ANNOUNCEMENT")
+    annLabel:SetText(guild.announcementTitle or "ANNOUNCEMENT")
     annLabel:SetFont("SoulsMenu")
     annLabel:SetTextColor(Color(150, 150, 150))
-    annLabel:SetPos(20 * scale, 135 * scale) -- Lowered from 120 to 135 to clear the larger header
+    annLabel:SetPos(20 * scale, 120 * scale)
     annLabel:SizeToContents()
+    annLabel:SetMouseInputEnabled(true)
 
-    local annText = vgui.Create("DLabel", left)
-    local wrapped = GSouls:WrapText(guild.announcement or "No announcement.", "SoulsStats", left:GetWide() - 40 * scale)
-    annText:SetText(wrapped)
-    annText:SetFont("SoulsStats")
-    annText:SetTextColor(Color(200, 200, 200))
-    annText:SetPos(25 * scale, 170 * scale) -- Lowered from 155 to 170
-    annText:SetSize(left:GetWide() - 50 * scale, 200 * scale)
-    annText:SetContentAlignment(7)
-    annText:SetAutoStretchVertical(true)
+    -- Leader specific logic for double-click editing
+    if guild.leader == LocalPlayer():SteamID64() then
+        local titleEntry = vgui.Create("DTextEntry", left)
+        titleEntry:SetPos(20 * scale, 120 * scale)
+        titleEntry:SetSize(left:GetWide() * 0.6, 25 * scale)
+        titleEntry:SetFont("SoulsMenu")
+        titleEntry:SetText(guild.announcementTitle or "ANNOUNCEMENT")
+        titleEntry:SetMaximumCharCount(32)
+        titleEntry:SetVisible(false)
+        titleEntry.Paint = function(s, w, h)
+            surface.SetDrawColor(20, 20, 20, 200)
+            surface.DrawRect(0, 0, w, h)
+            surface.SetDrawColor(50, 50, 50, 255)
+            surface.DrawOutlinedRect(0, 0, w, h, 1)
+            s:DrawTextEntryText(Color(150, 150, 150), Color(230, 180, 60), Color(255, 255, 255))
+        end
+
+        local titleEntry = vgui.Create("DTextEntry", left)
+        titleEntry:SetPos(20 * scale, 115 * scale)
+        titleEntry:SetSize(left:GetWide() * 0.65, 35 * scale)
+        titleEntry:SetFont("SoulsMenu")
+        titleEntry:SetText(guild.announcementTitle or "ANNOUNCEMENT")
+        titleEntry:SetMaximumCharCount(32)
+        titleEntry:SetVisible(false)
+        titleEntry.Paint = function(s, w, h)
+            surface.SetDrawColor(20, 20, 20, 200)
+            surface.DrawRect(0, 0, w, h)
+            surface.SetDrawColor(50, 50, 50, 255)
+            surface.DrawOutlinedRect(0, 0, w, h, 1)
+            s:DrawTextEntryText(Color(150, 150, 150), Color(230, 180, 60), Color(255, 255, 255))
+        end
+
+        local annText = vgui.Create("DLabel", left)
+        local wrapped = GSouls:WrapText(guild.announcement or "No announcement.", "SoulsStats", left:GetWide() - 40 * scale)
+        annText:SetText(wrapped)
+        annText:SetFont("SoulsStats")
+        annText:SetTextColor(Color(200, 200, 200))
+        annText:SetPos(25 * scale, 160 * scale)
+        annText:SetSize(left:GetWide() - 50 * scale, h - 280 * scale) -- Extended to near bottom
+        annText:SetContentAlignment(7)
+        annText:SetMouseInputEnabled(true)
+        annText:SetAutoStretchVertical(true)
+
+        local annEntry = vgui.Create("DTextEntry", left)
+        annEntry:SetPos(25 * scale, 160 * scale)
+        annEntry:SetSize(left:GetWide() - 50 * scale, h - 280 * scale) -- Extended to near bottom
+        annEntry:SetMultiline(true)
+        annEntry:SetFont("SoulsStats")
+        annEntry:SetText(guild.announcement or "")
+        annEntry:SetMaximumCharCount(200)
+        annEntry:SetVisible(false)
+        annEntry.Paint = function(s, w, h)
+            surface.SetDrawColor(20, 20, 20, 200)
+            surface.DrawRect(0, 0, w, h)
+            surface.SetDrawColor(50, 50, 50, 255)
+            surface.DrawOutlinedRect(0, 0, w, h, 1)
+            s:DrawTextEntryText(Color(200, 200, 200), Color(230, 180, 60), Color(255, 255, 255))
+        end
+
+        local updateBtn = CreateSoulsButton(left, "UPDATE", function()
+            -- Save Title if visible
+            if titleEntry:IsVisible() then
+                net.Start("gsouls_guild_announcement_title")
+                    net.WriteString(titleEntry:GetValue())
+                net.SendToServer()
+            end
+            -- Save Announcement if visible
+            if annEntry:IsVisible() then
+                net.Start("gsouls_guild_announcement")
+                    net.WriteString(annEntry:GetValue())
+                net.SendToServer()
+            end
+            
+            titleEntry:SetVisible(false)
+            annLabel:SetVisible(true)
+            annEntry:SetVisible(false)
+            annText:SetVisible(true)
+        end, true)
+        updateBtn:SetSize(140 * scale, 30 * scale)
+        updateBtn:SetPos(left:GetWide() - 160 * scale, 117 * scale)
+        updateBtn:SetVisible(false)
+
+        annLabel.DoDoubleClick = function()
+            annLabel:SetVisible(false)
+            titleEntry:SetVisible(true)
+            updateBtn:SetVisible(true)
+            titleEntry:RequestFocus()
+        end
+
+        annText.DoDoubleClick = function()
+            annText:SetVisible(false)
+            annEntry:SetVisible(true)
+            updateBtn:SetVisible(true)
+            annEntry:RequestFocus()
+        end
+    else
+        local annText = vgui.Create("DLabel", left)
+        local wrapped = GSouls:WrapText(guild.announcement or "No announcement.", "SoulsStats", left:GetWide() - 40 * scale)
+        annText:SetText(wrapped)
+        annText:SetFont("SoulsStats")
+        annText:SetTextColor(Color(200, 200, 200))
+        annText:SetPos(25 * scale, 160 * scale)
+        annText:SetSize(left:GetWide() - 50 * scale, 200 * scale)
+        annText:SetContentAlignment(7)
+        annText:SetAutoStretchVertical(true)
+    end
 
     if guild.leader == LocalPlayer():SteamID64() then
-        local editAnn = CreateSoulsButton(left, "EDIT ANNOUNCEMENT", function()
-            Derma_StringRequest("GUILD ANNOUNCEMENT", "Enter new announcement:", guild.announcement, function(text)
-                net.Start("gsouls_guild_announcement")
-                    net.WriteString(text)
-                net.SendToServer()
-            end)
-        end)
-        editAnn:SetSize(left:GetWide() - 60 * scale, 35 * scale)
-        editAnn:SetPos(30 * scale, h - 115 * scale)
-
         local leaveBtn = CreateSoulsButton(left, "LEAVE GUILD", function()
             GSouls:ShowConfirmation("LEAVE GUILD?", "As the Leader, leaving will DISBAND the guild and remove all members. Are you sure?", function()
                 net.Start("gsouls_guild_leave")

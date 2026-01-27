@@ -52,6 +52,8 @@ if SERVER then
 
     util.AddNetworkString("gsouls_guild_disband")
 
+    util.AddNetworkString("gsouls_guild_announcement_title")
+
     -- Sync guild data to player
     function GSouls:SyncGuildData(ply)
         local guildID = self:GetPlayerGuildID(ply)
@@ -66,6 +68,7 @@ if SERVER then
             net.WriteInt(data.levelMax or 100, 32)
             net.WriteString(data.leader)
             net.WriteString(data.announcement or "")
+            net.WriteString(data.announcementTitle or "ANNOUNCEMENT")
             
             -- Members count
             net.WriteInt(table.Count(data.members), 32)
@@ -131,6 +134,7 @@ if SERVER then
             leader = ply:SteamID64(),
             members = { [ply:SteamID64()] = { rank = "Leader", name = ply:Nick() } },
             announcement = "Welcome to " .. name .. "!",
+            announcementTitle = "ANNOUNCEMENT",
             notifications = {}
         }
 
@@ -140,6 +144,26 @@ if SERVER then
 
         -- Play sound attached to player for others to hear
         ply:EmitSound("ginkleheim/eldenring/main/grace.wav.mp3", 75, 100, 1, CHAN_AUTO)
+    end)
+
+    net.Receive("gsouls_guild_announcement_title", function(len, ply)
+        local guildID = GSouls:GetPlayerGuildID(ply)
+        if not guildID then return end
+        
+        local data = GSouls.Guilds[guildID]
+        if data.leader != ply:SteamID64() then return end
+
+        local title = net.ReadString()
+        if #title > 32 then title = string.sub(title, 1, 32) end
+        
+        data.announcementTitle = title
+        SaveGuilds()
+
+        -- Sync to online members
+        for sid, _ in pairs(data.members) do
+            local m = player.GetBySteamID64(sid)
+            if IsValid(m) then GSouls:SyncGuildData(m) end
+        end
     end)
 
     net.Receive("gsouls_guild_disband", function(len, ply)
@@ -343,6 +367,7 @@ if CLIENT then
                 levelMax = net.ReadInt(32),
                 leader = net.ReadString(),
                 announcement = net.ReadString(),
+                announcementTitle = net.ReadString(),
                 members = {}
             }
             local mCount = net.ReadInt(32)

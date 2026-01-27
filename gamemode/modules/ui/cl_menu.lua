@@ -2,35 +2,35 @@ GSouls = GSouls or {}
 
 -- Custom fonts for Souls aesthetic
 surface.CreateFont("SoulsLogo", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(40),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsHeader", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(22),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsMenu", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(14),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsCopyright", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(6),
     weight = 400,
     antialias = true,
 })
 
 surface.CreateFont("SoulsStats", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(10),
     weight = 500,
     antialias = true,

@@ -3,21 +3,21 @@ GSouls.Chat = GSouls.Chat or {}
 
 -- 1. Fonts
 surface.CreateFont("SoulsChatText", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(7),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsChatTab", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(5),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsChatInput", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(7),
     weight = 500,
     antialias = true,

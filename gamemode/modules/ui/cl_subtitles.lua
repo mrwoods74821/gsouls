@@ -4,7 +4,7 @@ GSouls.Subtitles.History = GSouls.Subtitles.History or {}
 
 -- 1. Fonts
 surface.CreateFont("SoulsSubtitle", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(10),
     weight = 500,
     antialias = true,
@@ -12,7 +12,7 @@ surface.CreateFont("SoulsSubtitle", {
 })
 
 surface.CreateFont("SoulsOverhead", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(8),
     weight = 500,
     antialias = true,

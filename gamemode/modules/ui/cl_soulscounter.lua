@@ -3,14 +3,14 @@ GSouls = GSouls or {}
 local soulMat = Material("gsouls/gsouls-soul.png", "mips smooth")
 
 surface.CreateFont("SoulsSouls", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(14),
     weight = 500,
     antialias = true,
 })
 
 surface.CreateFont("SoulsSoulsGain", {
-    font = "OptimusPrinceps",
+    font = "Adobe Garamond Pro",
     size = ScreenScale(10),
     weight = 500,
     antialias = true,
