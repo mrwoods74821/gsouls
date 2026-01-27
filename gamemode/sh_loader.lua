@@ -41,6 +41,7 @@ LoadFile("modules/ui/sh_guild_system.lua", "shared")
 -- 2. Modules
 LoadFile("modules/stats/sh_stat_calculator.lua", "shared")
 LoadFile("modules/classes/sh_classes.lua", "shared")
+LoadFile("modules/gestures/sh_gestures.lua", "shared")
 
 -- Death System
 LoadFile("modules/death/sv_death_manager.lua", "server")

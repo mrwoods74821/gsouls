@@ -115,7 +115,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 - [x] Set up the database/persistence for player progress.
 - [x] Implement Guild System.
 - [ ] Implement Trading System.
-- [ ] Implement Gestures/Emotes system.
+- [x] Implement Gestures/Emotes system.
 
 ### Phase 3: Combat & NPCs
 - [x] Implement DrGBase integration for combat mechanics.
