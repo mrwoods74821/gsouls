@@ -140,3 +140,8 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 ### Phase 6: Social & Polish
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.
+
+## Known Issues / To-Fix
+- [ ] Dark Souls base Hud health and stamina bars are not synced to what the actual stats of the characters are. This needs to be fixed.
+- [ ] Fix NEW GAME spawning not making the spawn sound.
+- [ ] Fix guild system invite UI, testing needed.
