@@ -1,6 +1,6 @@
 # gsouls - Dark Souls Gamemode for Garry's Mod
 
-**Version: 0.2**
+**Version: 0.4**
 
 A complete Dark Souls-inspired RPG gamemode for Garry's Mod featuring character selection, leveling, combat, and cooperative boss battles.
 
@@ -157,7 +157,6 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 
 ## Known Issues / To-Fix / Tweaks
 - [ ] Dark Souls base Hud health and stamina bars are not synced to what the actual stats of the characters are. This needs to be fixed.
-- [x] Reduce starting health and stamina of characters. (Below 200)
 - [x] Fix NEW GAME spawning not making the spawn sound.
 - [ ] Fix guild system invite UI, testing needed.
 - [x] Make inventory UI fade in and fade out.
