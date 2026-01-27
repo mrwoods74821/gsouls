@@ -80,14 +80,14 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 ## UI/UX Design
 
 ### Main Menu (Dark Souls Style)
-- **NEW GAME**: [x]
+- **NEW GAME**
     - Displays a list of available/purchased starting characters.
     - Shows character info: Name, Stats (Strength, Dexterity, etc.), and Starting Estus Flasks.
     - **Note**: Choosing a character is permanent until prestige or deletion.
-- **LOAD GAME**: [x]
+- **LOAD GAME**
     - Lists existing characters saved to the player's account.
     - Selecting a character loads their data and spawns the player immediately.
-- **SETTINGS**: [x]
+- **SETTINGS**
     - Configuration for gamemode-specific features (HUD toggles, keybinds for parrying/rolling, etc.).
 
 ### HUD Elements
