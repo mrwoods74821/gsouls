@@ -560,7 +560,7 @@ function GSouls:DrawGuildDashboard(parent)
     end
 
     if guild.leader == LocalPlayer():SteamID64() then
-        local inviteBtn = CreateSoulsButton(right, "INVITE PLAYER", function()
+        local inviteBtn = CreateSoulsButton(right, "INVITE PLAYERS", function()
             self:OpenPlayerInviteMenu()
         end, true)
         inviteBtn:SetSize(260 * scale, 35 * scale)
@@ -633,7 +633,7 @@ function GSouls:OpenPlayerInviteMenu()
     frame.Paint = function(s, w, h)
         PaintSoulsFrame(s, w, h, s:GetAlpha())
         local alphaFrac = s:GetAlpha() / 255
-        draw.SimpleText("INVITE PLAYER", "SoulsMenu", 20 * scale, 20 * scale, Color(230, 180, 60, 255 * alphaFrac))
+        draw.SimpleText("INVITE PLAYERS", "SoulsMenu", 20 * scale, 20 * scale, Color(230, 180, 60, 255 * alphaFrac))
     end
 
     -- Allow F4 to close the menu
