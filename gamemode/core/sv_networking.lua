@@ -21,3 +21,4 @@ util.AddNetworkString("gsouls_bonfire_lit")
 -- Chat System
 util.AddNetworkString("gsouls_chat_message")
 util.AddNetworkString("gsouls_chat_send")
+util.AddNetworkString("gsouls_lockon_target")

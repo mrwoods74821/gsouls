@@ -126,6 +126,20 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
                 -- Sync Estus count to NPC
                 npc:SetNumEST(ply:GetNWInt("GSoulsEstus", 2))
                 
+                -- CLEANUP BINDS ON SERVER
+                -- Ensure CTRL (IN_DUCK) is never used for DrGBase actions
+                if npc.PossessionBinds then
+                    if npc.PossessionBinds[IN_DUCK] then
+                        if not npc.PossessionBinds[IN_JUMP] then
+                            npc.PossessionBinds[IN_JUMP] = npc.PossessionBinds[IN_DUCK]
+                        end
+                        npc.PossessionBinds[IN_DUCK] = nil
+                    end
+                    if npc.PossessionBinds[IN_ZOOM] then
+                        npc.PossessionBinds[IN_ZOOM] = nil
+                    end
+                end
+
                 -- Keep spawning flag for a short duration to ensure stability
                 timer.Simple(1.5, function()
                     if IsValid(npc) then 

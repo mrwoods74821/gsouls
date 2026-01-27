@@ -121,7 +121,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 
 ### Phase 3: Combat & NPCs
 - [x] Implement DrGBase integration for combat mechanics.
-- [ ] Implement a Lock On system for focused combat.
+- [x] Implement a Lock On system for focused combat.
 - [ ] Create a system for spawning random DrGBase-powered NPCs.
 - [ ] Design and implement the first set of DrGBase boss battles.
 - [ ] Weekly Rotating Boss System.

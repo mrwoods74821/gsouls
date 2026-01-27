@@ -39,6 +39,8 @@ LoadFile("sh_entity_loader.lua", "shared")
 LoadFile("modules/ui/sh_guild_system.lua", "shared")
 
 -- 2. Modules
+LoadFile("modules/combat/sv_lockon.lua", "server")
+LoadFile("modules/combat/cl_lockon.lua", "client")
 LoadFile("modules/stats/sh_stat_calculator.lua", "shared")
 LoadFile("modules/classes/sh_classes.lua", "shared")
 LoadFile("modules/gestures/sh_gestures.lua", "shared")

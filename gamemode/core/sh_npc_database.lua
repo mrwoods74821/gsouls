@@ -80,6 +80,9 @@ GSouls.NPCDB = {
     ["drg_roach_ds1_gwyn2"] = GSOULS_TYPE_BOSS,
     ["drg_roach_doa_sunlord"] = GSOULS_TYPE_BOSS,
 
+    -- Lord of a Dozen Worlds
+    
+
     -- Players (NPC base classes used for possession)
     ["drg_roach_ds1_plr_valorknight"] = GSOULS_TYPE_PLAYER,
     ["drg_roach_ds1_plr_vk_inarius"] = GSOULS_TYPE_PLAYER,
