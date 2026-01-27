@@ -58,6 +58,8 @@ The world is divided into **three primary areas** of varying difficulty. Each ar
 - **Dungeons**: Each area contains unique dungeons. To unlock a dungeon, you must acquire a **Dungeon Key**.
 - **Keys**: Dungeon Keys are acquired by defeating **Mini-Bosses** that roam the area.
 - **Bosses**: Each area features powerful Main Bosses. These **Main Bosses are rotated every week**, ensuring that the world and its challenges are constantly evolving.
+    - **Boss Essence**: Upon defeat, a Main Boss drops their unique **Essence**.
+    - **Lore & Narrative**: Collecting Essence unlocks fragments of the world's lore, revealing the story leading up to the end-game.
 
 ## Social Features
 
@@ -140,6 +142,16 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 ### Phase 6: Social & Polish
 - [ ] Refine the UI/UX.
 - [ ] Balance gameplay and economy.
+
+### Phase 7: End-Game & Narrative
+- [ ] **Lord of the Last Horizon** System:
+    - Activated once all weekly rotated bosses have been defeated.
+    - **Step 1: The Ultimate Challenge**: Players must first work together to defeat the **'Lord of a Dozen Worlds'**, an ungodly challenging final boss.
+    - **Step 2: The Final Selection**: After the boss falls, a server-wide **Battle Royale** event activates.
+    - Players fight to become the "Lord of the Last Horizon" and officially complete the current storyline.
+    - The winner receives incredible, exclusive end-game rewards.
+    - **World Reset**: Once a winner is declared, the gamemode world and story progression reset the following day. 
+    - **Note**: Player attributes, stats, and levels are **preserved** and will not be reset.
 
 ## Known Issues / To-Fix
 - [ ] Dark Souls base Hud health and stamina bars are not synced to what the actual stats of the characters are. This needs to be fixed.
