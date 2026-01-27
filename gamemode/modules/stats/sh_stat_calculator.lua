@@ -46,6 +46,11 @@ function GSouls:GetDerivedStats(attrs, npcClass)
         else stamina = stamina + 0.1 end
     end
     stats.Stamina = math.floor(stamina * (mods.StaminaMult or 1))
+    
+    -- Expose Stamina to player/UI
+    if CLIENT and attrs == nil then -- Only if called for LocalPlayer without custom attrs
+        LocalPlayer():SetNW2Float("GSouls_Stamina", stats.Stamina)
+    end
 
     -- 3. Equip Load
     stats.EquipLoad = math.floor((40 + (endur * 1.5)) * (mods.EquipLoadMult or 1))
@@ -112,6 +117,7 @@ GSouls.XPRewards = {
     Greater = { min = 250, max = 750 },
     MiniBoss = { min = 1500, max = 3000 },
     Boss = { min = 10000, max = 25000 },
+    Lord = { min = 50000, max = 100000 },
     Player = 500, -- Base reward + victim level multiplier
     Bonfire = 50,
     RetrieveSouls = 50

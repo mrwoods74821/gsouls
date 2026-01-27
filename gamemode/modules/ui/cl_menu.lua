@@ -185,9 +185,9 @@ function GSouls:SetupMainBackground(panel)
         
         local centerX, centerY = w / 2, h / 2
         
-        -- Title Logo Image (Relative to 1563x260)
+        -- Title Logo Image (Relative to 1563x393)
         local baseWidth = w * 0.8 -- 80% of screen width
-        local aspectRatio = 260 / 1563
+        local aspectRatio = 393 / 1563
         local imgW, imgH = baseWidth, baseWidth * aspectRatio
         
         -- Logo Alpha (Handles fade in, stays visible during MAIN, fades via multiplier)

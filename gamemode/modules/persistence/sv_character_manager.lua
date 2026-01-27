@@ -23,7 +23,9 @@ function GM:PlayerInitialSpawn(ply)
     -- Delay slightly to ensure client is ready
     timer.Simple(1, function()
         if IsValid(ply) then
-            NetworkPlayerStats(ply)
+            if GSouls and GSouls.Attributes then
+                NetworkPlayerStats(ply)
+            end
             net.Start("gsouls_open_menu")
                 net.WriteBool(hasCharacter)
                 if hasCharacter then

@@ -83,7 +83,9 @@ function GM:DoPlayerDeath(ply, attacker, dmginfo)
         local entType = GSouls:GetEntityType(attacker)
         local statKey = "GSoulsDeathsNPC"
         
-        if entType == GSOULS_TYPE_BOSS then
+        if entType == GSOULS_TYPE_LORD then
+            statKey = "GSoulsDeathsLord"
+        elseif entType == GSOULS_TYPE_BOSS then
             statKey = "GSoulsDeathsBoss"
         elseif entType == GSOULS_TYPE_MINIBOSS then
             statKey = "GSoulsDeathsMiniBoss"

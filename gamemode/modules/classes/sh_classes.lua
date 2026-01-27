@@ -43,7 +43,7 @@ RegisterClass("warrior", {
     StartingFlasks = 2,
     Price = 0,
     Model = "models/roach/ds1/valorknight2.mdl",
-    NPCClass = "drg_roach_ds1_plr_valorknight2"
+    NPCClass = "drg_roach_ds1_plr_valorknight22"
 })
 
 -- Starting Class: Oscar
@@ -63,7 +63,7 @@ RegisterClass("oscar", {
     StartingFlasks = 2,
     Price = 0,
     Model = "models/roach/ds1/oscar.mdl",
-    NPCClass = "drg_roach_ds1_plr_oscar"
+    NPCClass = "drg_roach_ds1_plr_oscar2"
 })
 
 -- Advanced Class: Black Iron Tarkus
@@ -83,7 +83,7 @@ RegisterClass("tarkus", {
     StartingFlasks = 2,
     Price = 12000,
     Model = "models/roach/ds1/tarkus.mdl",
-    NPCClass = "drg_roach_ds1_plr_tarkus"
+    NPCClass = "drg_roach_ds1_plr_tarkus2"
 })
 
 -- Advanced Class: Paladin Leeroy
@@ -103,7 +103,7 @@ RegisterClass("leeroy", {
     StartingFlasks = 2,
     Price = 11000,
     Model = "models/roach/ds1/leeroy.mdl",
-    NPCClass = "drg_roach_ds1_plr_leeroy"
+    NPCClass = "drg_roach_ds1_plr_leeroy2"
 })
 
 -- Advanced Class: Siegmeyer of Catarina
@@ -123,7 +123,7 @@ RegisterClass("siegmeyer", {
     StartingFlasks = 2,
     Price = 8500,
     Model = "models/roach/ds1/siegmeyer.mdl",
-    NPCClass = "drg_roach_ds1_plr_siegmeyer"
+    NPCClass = "drg_roach_ds1_plr_siegmeyer2"
 })
 
 -- Advanced Class: Lautrec of Carim
@@ -143,7 +143,7 @@ RegisterClass("lautrec", {
     StartingFlasks = 2,
     Price = 9000,
     Model = "models/roach/ds1/lautrec.mdl",
-    NPCClass = "drg_roach_ds1_plr_lautrec"
+    NPCClass = "drg_roach_ds1_plr_lautrec2"
 })
 
 -- Advanced Class: Kirk, Knight of Thorns
@@ -163,7 +163,7 @@ RegisterClass("kirk", {
     StartingFlasks = 2,
     Price = 7500,
     Model = "models/roach/ds1/kirk.mdl",
-    NPCClass = "drg_roach_ds1_plr_kirk"
+    NPCClass = "drg_roach_ds1_plr_kirk2"
 })
 
 -- Advanced Class: Crystal General
@@ -183,7 +183,7 @@ RegisterClass("crystalgeneral", {
     StartingFlasks = 2,
     Price = 13000,
     Model = "models/roach/ds1/crystalgeneral.mdl",
-    NPCClass = "drg_roach_ds1_plr_crystalgeneral"
+    NPCClass = "drg_roach_ds1_plr_crystalgeneral2"
 })
 
 -- Advanced Class: Havel the Rock
@@ -203,7 +203,7 @@ RegisterClass("havel", {
     StartingFlasks = 2,
     Price = 10000,
     Model = "models/roach/ds1/havel.mdl",
-    NPCClass = "drg_roach_ds1_plr_havel"
+    NPCClass = "drg_roach_ds1_plr_havel2"
 })
 
 -- Advanced Class: Giant Dad
@@ -223,7 +223,7 @@ RegisterClass("giantdad", {
     StartingFlasks = 2,
     Price = 15000,
     Model = "models/roach/ds1/giantdad.mdl",
-    NPCClass = "drg_roach_ds1_plr_giantdad"
+    NPCClass = "drg_roach_ds1_plr_giantdad2"
 })
 
 -- Advanced Class: Solaire of Astora
@@ -243,7 +243,7 @@ RegisterClass("solaire", {
     StartingFlasks = 2,
     Price = 5000,
     Model = "models/roach/ds1/solaire.mdl",
-    NPCClass = "drg_roach_ds1_plr_solaire"
+    NPCClass = "drg_roach_ds1_plr_solaire2"
 })
 
 -- Advanced Class: Quelana
@@ -263,7 +263,7 @@ RegisterClass("quelana", {
     StartingFlasks = 2,
     Price = 8000,
     Model = "models/roach/ds1/quelana.mdl",
-    NPCClass = "drg_roach_ds1_plr_quelana"
+    NPCClass = "drg_roach_ds1_plr_quelana2"
 })
 
 -- Custom Hero: Inarius
@@ -283,7 +283,7 @@ RegisterClass("inarius", {
     StartingFlasks = 2,
     Price = 25000,
     Model = "models/roach/ds1/vk_inarius.mdl",
-    NPCClass = "drg_roach_ds1_plr_vk_inarius"
+    NPCClass = "drg_roach_ds1_plr_vk_inarius2"
 })
 
 -- Custom Hero: Alexia
@@ -303,7 +303,7 @@ RegisterClass("alexia", {
     StartingFlasks = 2,
     Price = 18000,
     Model = "models/roach/ds1/alexia.mdl",
-    NPCClass = "drg_roach_ds1_plr_alexia"
+    NPCClass = "drg_roach_ds1_plr_alexia2"
 })
 
 -- Custom Hero: Ezra
@@ -323,7 +323,7 @@ RegisterClass("ezra", {
     StartingFlasks = 2,
     Price = 16000,
     Model = "models/roach/ds1/ezra.mdl",
-    NPCClass = "drg_roach_ds1_plr_ezra"
+    NPCClass = "drg_roach_ds1_plr_ezra2"
 })
 
 -- Elite Class: Valor Knight
@@ -343,7 +343,7 @@ RegisterClass("valorknight", {
     StartingFlasks = 2,
     Price = 4000,
     Model = "models/roach/ds1/valorknight.mdl",
-    NPCClass = "drg_roach_ds1_plr_valorknight"
+    NPCClass = "drg_roach_ds1_plr_valorknight22"
 })
 
 -- Misc Hero: Mathew
@@ -363,7 +363,7 @@ RegisterClass("mathew", {
     StartingFlasks = 2,
     Price = 6000,
     Model = "models/roach/ds1/mathew.mdl",
-    NPCClass = "drg_roach_ds1_plr_mathew"
+    NPCClass = "drg_roach_ds1_plr_mathew2"
 })
 
 -- Misc Hero: Roach
@@ -383,7 +383,7 @@ RegisterClass("roach", {
     StartingFlasks = 2,
     Price = 10000,
     Model = "models/roach/ds1/roach.mdl",
-    NPCClass = "drg_roach_ds1_plr_roach"
+    NPCClass = "drg_roach_ds1_plr_roach2"
 })
 
 -- Function to get class data

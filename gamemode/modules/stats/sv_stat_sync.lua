@@ -62,7 +62,15 @@ function NetworkPlayerStats(ply)
                 ply.GSoulsNPC:SetNWInt("GSoulsAttr_" .. attr, val)
             end
             ply.GSoulsNPC:SetNWInt("GSoulsLevel", ply:GetNWInt("GSoulsLevel", 1))
+
+            -- Sync HUD-specific NW2 variables for gsouls-content compatibility
+            ply.GSoulsNPC:SetNW2Float("GSouls_MaxHP", stats.HP)
+            ply.GSoulsNPC:SetNW2Float("GSouls_MaxStamina", stats.Stamina)
         end
+        
+        -- Also sync to player entity for UI that reads from player
+        ply:SetNW2Float("GSouls_MaxHP", stats.HP)
+        ply:SetNW2Float("GSouls_MaxStamina", stats.Stamina)
     end
 
     -- Network Kill Stats
@@ -71,6 +79,7 @@ function NetworkPlayerStats(ply)
     ply:SetNWInt("GSoulsKillsGreater", tonumber(ply:GetPData("GSoulsKillsGreater", 0)))
     ply:SetNWInt("GSoulsKillsMiniBoss", tonumber(ply:GetPData("GSoulsKillsMiniBoss", 0)))
     ply:SetNWInt("GSoulsKillsBoss", tonumber(ply:GetPData("GSoulsKillsBoss", 0)))
+    ply:SetNWInt("GSoulsKillsLord", tonumber(ply:GetPData("GSoulsKillsLord", 0)))
     ply:SetNWInt("GSoulsKillsPlayer", tonumber(ply:GetPData("GSoulsKillsPlayer", 0)))
     
     -- Network Death Stats
@@ -79,6 +88,7 @@ function NetworkPlayerStats(ply)
     ply:SetNWInt("GSoulsDeathsGreater", tonumber(ply:GetPData("GSoulsDeathsGreater", 0)))
     ply:SetNWInt("GSoulsDeathsMiniBoss", tonumber(ply:GetPData("GSoulsDeathsMiniBoss", 0)))
     ply:SetNWInt("GSoulsDeathsBoss", tonumber(ply:GetPData("GSoulsDeathsBoss", 0)))
+    ply:SetNWInt("GSoulsDeathsLord", tonumber(ply:GetPData("GSoulsDeathsLord", 0)))
     ply:SetNWInt("GSoulsDeathsPlayer", tonumber(ply:GetPData("GSoulsDeathsPlayer", 0)))
     
     ply:SetNWInt("GSoulsSoulsLost", tonumber(ply:GetPData("GSoulsSoulsLost", 0)))

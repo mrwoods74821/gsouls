@@ -141,7 +141,11 @@ function GM:OnNPCKilled(npc, attacker, inflictor)
             local xpAmount = 50
             local statKey = "GSoulsKillsNPC"
             
-            if entType == GSOULS_TYPE_BOSS then
+            if entType == GSOULS_TYPE_LORD then
+                amount = 50000
+                xpAmount = math.random(GSouls.XPRewards.Lord.min, GSouls.XPRewards.Lord.max)
+                statKey = "GSoulsKillsLord"
+            elseif entType == GSOULS_TYPE_BOSS then
                 amount = 10000
                 xpAmount = math.random(GSouls.XPRewards.Boss.min, GSouls.XPRewards.Boss.max)
                 statKey = "GSoulsKillsBoss"
