@@ -216,16 +216,17 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
     -- Link death: If NPC dies, player dies
     local oldOnKilled = npc.OnKilled
     npc.OnKilled = function(s, dmg)
-        if IsValid(s.GSoulsOwner) and s.GSoulsOwner:Alive() and not s.GSoulsOwner._GSoulsSpawning and not s._GSoulsSpawning then
-            s.GSoulsOwner._GSoulsDying = true
+        local owner = s.GSoulsOwner
+        if IsValid(owner) and owner:Alive() and not owner._GSoulsSpawning and not s._GSoulsSpawning then
+            owner._GSoulsDying = true
             
             -- Set spectator mode to NPC
-            s.GSoulsOwner:Spectate(OBS_MODE_CHASE)
-            s.GSoulsOwner:SpectateEntity(s)
+            owner:Spectate(OBS_MODE_CHASE)
+            owner:SpectateEntity(s)
             
             net.Start("gsouls_player_died")
-            net.Send(s.GSoulsOwner)
-            s.GSoulsOwner:Kill()
+            net.Send(owner)
+            owner:Kill()
         end
         if isfunction(oldOnKilled) then oldOnKilled(s, dmg) end
     end

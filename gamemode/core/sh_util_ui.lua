@@ -1,31 +1,33 @@
 GSouls = GSouls or {}
 
--- Helper for text wrapping (pixel-based)
-function GSouls:WrapText(text, font, maxWidth)
-    surface.SetFont(font)
-    local words = string.Explode(" ", text)
-    local lines = {}
-    local currentLine = ""
+if CLIENT then
+    -- Helper for text wrapping (pixel-based)
+    function GSouls:WrapText(text, font, maxWidth)
+        surface.SetFont(font)
+        local words = string.Explode(" ", text)
+        local lines = {}
+        local currentLine = ""
 
-    for _, word in ipairs(words) do
-        local testLine = currentLine == "" and word or currentLine .. " " .. word
-        local w, _ = surface.GetTextSize(testLine)
+        for _, word in ipairs(words) do
+            local testLine = currentLine == "" and word or currentLine .. " " .. word
+            local w, _ = surface.GetTextSize(testLine)
 
-        if w > maxWidth then
-            if currentLine ~= "" then
-                table.insert(lines, currentLine)
+            if w > maxWidth then
+                if currentLine ~= "" then
+                    table.insert(lines, currentLine)
+                end
+                currentLine = word
+            else
+                currentLine = testLine
             end
-            currentLine = word
-        else
-            currentLine = testLine
         end
-    end
 
-    if currentLine ~= "" then
-        table.insert(lines, currentLine)
-    end
+        if currentLine ~= "" then
+            table.insert(lines, currentLine)
+        end
 
-    return table.concat(lines, "\n")
+        return table.concat(lines, "\n")
+    end
 end
 
 -- String wrapping by character count (legacy/backup)

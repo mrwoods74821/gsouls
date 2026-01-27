@@ -1,8 +1,7 @@
 -- Server-side chat routing for GSouls
 
 local function GetGuild(ply)
-    -- Placeholder for guild system
-    return ply:GetPData("GSoulsGuild", "")
+    return GSouls:GetPlayerGuildID(ply) or ""
 end
 
 function GSouls:SendSystemMessage(ply, text, channel)

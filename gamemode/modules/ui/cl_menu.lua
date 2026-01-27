@@ -1201,7 +1201,7 @@ function GSouls:OpenSystem()
 
         function self.MainPanel:OnKeyCodePressed(key)
             if key == KEY_Q then
-                okBtn:DoClick()
+                applyBtn:DoClick()
             end
         end
     end)
@@ -1427,34 +1427,6 @@ function GSouls:ShowConfirmation(title, message, onYes, onNo)
     end)
     btnNo:SetSize(boxW * 0.35, 40 * scale)
     btnNo:SetPos(boxW * 0.55, boxH - 85 * scale)
-end
-
--- Helper for text wrapping (pixel-based)
-function GSouls:WrapText(text, font, maxWidth)
-    surface.SetFont(font)
-    local words = string.Explode(" ", text)
-    local lines = {}
-    local currentLine = ""
-
-    for _, word in ipairs(words) do
-        local testLine = currentLine == "" and word or currentLine .. " " .. word
-        local w, _ = surface.GetTextSize(testLine)
-
-        if w > maxWidth then
-            if currentLine ~= "" then
-                table.insert(lines, currentLine)
-            end
-            currentLine = word
-        else
-            currentLine = testLine
-        end
-    end
-
-    if currentLine ~= "" then
-        table.insert(lines, currentLine)
-    end
-
-    return table.concat(lines, "\n")
 end
 
 -- Command to test UI
