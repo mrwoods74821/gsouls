@@ -80,14 +80,14 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 ## UI/UX Design
 
 ### Main Menu (Dark Souls Style)
-- **NEW GAME**: [x]
+- **NEW GAME**
     - Displays a list of available/purchased starting characters.
     - Shows character info: Name, Stats (Strength, Dexterity, etc.), and Starting Estus Flasks.
     - **Note**: Choosing a character is permanent until prestige or deletion.
-- **LOAD GAME**: [x]
+- **LOAD GAME**
     - Lists existing characters saved to the player's account.
     - Selecting a character loads their data and spawns the player immediately.
-- **SETTINGS**: [x]
+- **SETTINGS**
     - Configuration for gamemode-specific features (HUD toggles, keybinds for parrying/rolling, etc.).
 
 ### HUD Elements
@@ -146,7 +146,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 - [ ] Balance performance.
 
 ### Phase 7: End-Game & Narrative
-- [ ] **Lord of the Last Horizon** System:
+- [ ] **Endgame** System:
     - Activated once all weekly rotated bosses have been defeated.
     - **Step 1: The Ultimate Challenge**: Players must first work together to defeat the **'Lord of a Dozen Worlds'**, an ungodly challenging final boss.
     - **Step 2: The Final Selection**: After the boss falls, a server-wide **Battle Royale** event activates.
@@ -157,7 +157,7 @@ Survival often depends on the resources you have at hand. Players can **trade** 
 
 ## Known Issues / To-Fix / Tweaks
 - [ ] Dark Souls base Hud health and stamina bars are not synced to what the actual stats of the characters are. This needs to be fixed.
-- [ ] Reduce starting health and stamina of characters. (Below 200)
+- [x] Reduce starting health and stamina of characters. (Below 200)
 - [x] Fix NEW GAME spawning not making the spawn sound.
 - [ ] Fix guild system invite UI, testing needed.
 - [x] Make inventory UI fade in and fade out.
