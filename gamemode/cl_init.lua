@@ -9,6 +9,17 @@ function GM:Initialize()
     -- Client-side initialization
 end
 
+-- Force a black screen on initial join until the menu is ready
+hook.Add("HUDPaint", "GSouls_InitialBlackScreen", function()
+    if GSouls.MainMenuOpened then 
+        hook.Remove("HUDPaint", "GSouls_InitialBlackScreen")
+        return 
+    end
+
+    surface.SetDrawColor(0, 0, 0, 255)
+    surface.DrawRect(0, 0, ScrW(), ScrH())
+end)
+
 hook.Add("PlayerButtonDown", "GSouls_InteractButton", function(ply, button)
     if IsFirstTimePredicted() and button == KEY_F then
         net.Start("gsouls_interact")

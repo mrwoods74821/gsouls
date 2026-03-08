@@ -3,5 +3,5 @@
 	"base"		"sandbox"
 	"title"		"GSouls"
 	"maps"		"^gs_"
-	"menus"		"1"
+	"menusystem"		"1"
 }

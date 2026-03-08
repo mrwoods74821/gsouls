@@ -148,14 +148,19 @@ end
 function GSouls:SetupMainBackground(panel)
     if not IsValid(panel) then return end
     
-    -- Only set initial fade time once
-    panel.FadeStartTime = panel.FadeStartTime or RealTime()
+    -- Initialize fade values
+    panel.FadeAlpha = 0
     panel.LogoAlphaMult = panel.LogoAlphaMult or 1
     
     function panel:Paint(w, h)
         local curTime = RealTime()
-        local fadeDuration = GSouls.FadeDuration or 2.0
-        local alpha = math.Clamp((curTime - self.FadeStartTime) / fadeDuration, 0, 1)
+        local fadeDuration = GSouls.FadeDuration or 4.0
+        
+        -- Increment alpha smoothly
+        if self.FadeAlpha < 1 then
+            self.FadeAlpha = math.min(self.FadeAlpha + (FrameTime() / fadeDuration), 1)
+        end
+        local alpha = self.FadeAlpha
 
         -- Background
         surface.SetDrawColor(0, 0, 0, 255)
@@ -221,12 +226,15 @@ function GSouls:SetupMainBackground(panel)
         end
 
         -- Fade in from black overlay (only at start)
-        if curTime < self.FadeStartTime + fadeDuration then
+        if alpha < 1 then
             local overlayAlpha = 255 * (1 - alpha)
             surface.SetDrawColor(0, 0, 0, overlayAlpha)
             surface.DrawRect(0, 0, w, h)
         end
     end
+    
+    -- Now that the panel is ready to paint, we can stop the initial black screen
+    GSouls.MainMenuOpened = true
 end
 
 -- Helper functions for animations
@@ -290,7 +298,7 @@ function GSouls:OpenMainMenu(hasCharacter, charData)
     
     self.MenuState = "INITIAL"
     self.FadeStartTime = RealTime()
-    self.FadeDuration = 2.0
+    self.FadeDuration = 4.0
     
     function self.MainPanel:OnRemove()
         if menuMusic and menuMusic:IsValid() then

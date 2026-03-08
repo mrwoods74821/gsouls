@@ -67,6 +67,32 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
     npc:SetHealth(stats.HP)
     npc.StartHealth = stats.HP -- Ensure internal StartHealth is also updated
     
+    -- Play spawn sound and start particles immediately
+    npc:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 80, 100, 1)
+    
+    if npc.PrecacheParticleSystem then
+        npc:PrecacheParticleSystem("ds3_cinder_bless_cast")
+    end
+    
+    -- Robust attachment: Try chest, then pelvis, then fallback to origin with offset
+    local attach = npc:LookupAttachment("chest")
+    if attach == 0 then attach = npc:LookupAttachment("pelvis") end
+    if attach == 0 then attach = npc:LookupAttachment("forward") end
+    
+    if attach != 0 then
+        ParticleEffectAttach("ds3_cinder_bless_cast", PATTACH_POINT_FOLLOW, npc, attach)
+    else
+        -- Fallback to origin but follow the entity
+        ParticleEffectAttach("ds3_cinder_bless_cast", PATTACH_ABSORIGIN_FOLLOW, npc, 0)
+    end
+    
+    -- Cleanup particles after animation
+    timer.Simple(4.5, function()
+        if IsValid(npc) then
+            npc:StopParticles()
+        end
+    end)
+    
     -- DrGBase Stamina handling
     if npc.SetMaxStamina then
         npc:SetMaxStamina(stats.Stamina)
@@ -151,26 +177,6 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
                     end
                 end)
                 
-                -- Use coroutine to ensure spawn animation plays fully
-                npc:CallInCoroutine(function(s)
-                    if s.PrecacheParticleSystem then
-                        s:PrecacheParticleSystem("ds3_cinder_bless_cast")
-                    end
-                    
-                    -- Try to find a chest attachment, fallback to generic indices
-                    local attach = s:LookupAttachment("chest")
-                    if attach == 0 then attach = s:LookupAttachment("forward") end
-                    if attach == 0 then attach = 3 end -- Index 3 is commonly the chest for these NPCs
-                    
-                    ParticleEffectAttach("ds3_cinder_bless_cast", PATTACH_POINT_FOLLOW, s, attach)
-                    
-                    -- Play spawn sound from the NPC
-                    s:EmitSound("ginkleheim/eldenring/main/spawn.wav.mp3", 80, 100, 1)
-                    
-                    s:PlaySequenceAndWait("spawn")
-                    s:StopParticles()
-                end)
-                
                 -- Freeze player movement during spawn animation
                 if ply.Lock then ply:Lock() end
                 timer.Simple(4.5, function() -- Duration of the spawn animation
@@ -202,16 +208,10 @@ function GSouls:PossessClassNPC(ply, npcClass, stats)
                             -- Sync Estus count to NPC
                             npc:SetNumEST(ply:GetNWInt("GSoulsEstus", 2))
 
-                            timer.Simple(1, function()
-                                if IsValid(ply) then 
-                                    ply._GSoulsSpawning = false 
-                                end
                                 if IsValid(npc) then 
                                     npc._GSoulsSpawning = false 
                                     npc:SetCollisionGroup(COLLISION_GROUP_NPC)
                                 end
-                            end)
-                            npc:PlaySequence("spawn")
                         else
                             -- Total failure, clean up
                             ply._GSoulsSpawning = false

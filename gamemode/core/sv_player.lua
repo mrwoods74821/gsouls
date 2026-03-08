@@ -21,6 +21,15 @@ function GM:PlayerSpawn(ply)
 
     self.BaseClass.PlayerSpawn(self, ply)
     
+    local classID = ply:GetNWString("GSoulsClass", "")
+    if classID == "" then
+        classID = ply:GetPData("GSoulsClass", "")
+        if classID != "" then
+            ply:SetNWString("GSoulsClass", classID)
+        end
+    end
+    local classData = GSouls:GetClass(classID)
+
     -- Notify client of respawn to start fade-in
     net.Start("gsouls_player_respawned")
     net.Send(ply)
@@ -66,15 +75,6 @@ function GM:PlayerSpawn(ply)
 
     -- Disable default zoom
     ply:SetCanZoom(false)
-    
-    local classID = ply:GetNWString("GSoulsClass", "")
-    if classID == "" then
-        classID = ply:GetPData("GSoulsClass", "")
-        if classID != "" then
-            ply:SetNWString("GSoulsClass", classID)
-        end
-    end
-    local classData = GSouls:GetClass(classID)
     
     if classData then
         -- Calculate current stats
